@@ -1,0 +1,3789 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IBA PRACTICE CONTROL — Face ID Davomat Tizimi</title>
+
+  <!-- Fonts & Leaflet Map CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <style>
+/* ==========================================================================
+   IBA PRACTICE CONTROL — Professional Medical-Tech UI Stylesheet
+   Ranglar: To'q ko'k (#0B1F3A), Oq (#FFFFFF), Yashil KELDI (#0E9F6E), Qizil KETDI (#E02424)
+   ========================================================================== */
+
+:root {
+  --navy-950: #071426;
+  --navy-900: #0b1f3a;
+  --navy-800: #122d52;
+  --navy-700: #1a3f70;
+  --navy-600: #235391;
+  --blue-accent: #1d63dc;
+  --blue-soft: #eff6ff;
+
+  --bg-page: #f1f5f9;
+  --bg-card: #ffffff;
+  --border: #dbe3ee;
+  --text-main: #0f172a;
+  --text-muted: #52637a;
+  --text-light: #94a3b8;
+
+  --keldi: #0e9f6e;
+  --keldi-dark: #057a55;
+  --keldi-soft: #ecfdf5;
+  --keldi-border: #a7f3d0;
+
+  --ketdi: #e02424;
+  --ketdi-dark: #b91c1c;
+  --ketdi-soft: #fef2f2;
+  --ketdi-border: #fecaca;
+
+  --warn: #d97706;
+  --warn-soft: #fffbeb;
+
+  --shadow-sm: 0 1px 3px rgba(11, 31, 58, 0.08);
+  --shadow-md: 0 6px 20px rgba(11, 31, 58, 0.1);
+  --shadow-lg: 0 16px 40px rgba(11, 31, 58, 0.16);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  font-family: var(--font-sans);
+  background: var(--bg-page);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==================== BUTTONS & INPUTS ==================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-decoration: none;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--navy-900);
+  color: #ffffff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--navy-800);
+  transform: translateY(-1px);
+}
+
+.btn-accent {
+  background: var(--blue-accent);
+  color: #ffffff;
+}
+.btn-accent:hover:not(:disabled) {
+  background: #1553bd;
+}
+
+.btn-keldi {
+  background: linear-gradient(135deg, var(--keldi), var(--keldi-dark));
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(14, 159, 110, 0.3);
+}
+.btn-keldi:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(14, 159, 110, 0.38);
+}
+
+.btn-ketdi {
+  background: linear-gradient(135deg, var(--ketdi), var(--ketdi-dark));
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(224, 36, 36, 0.28);
+}
+.btn-ketdi:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-outline {
+  background: #ffffff;
+  color: var(--navy-900);
+  border-color: var(--border);
+}
+.btn-outline:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: var(--navy-700);
+}
+
+.btn-danger-outline {
+  background: #ffffff;
+  color: var(--ketdi);
+  border-color: var(--ketdi-border);
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--ketdi-soft);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.btn-lg {
+  padding: 15px 24px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+.input, .select, .textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #ffffff;
+  color: var(--text-main);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--blue-accent);
+  box-shadow: 0 0 0 3px rgba(29, 99, 220, 0.14);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+/* ==================== LOGIN VIEW ==================== */
+
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at top right, #1a3f70 0%, #0b1f3a 55%, #071426 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.login-header {
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+  color: #ffffff;
+  padding: 28px 26px 24px;
+  text-align: center;
+}
+
+.brand-shield {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  font-size: 26px;
+}
+
+.login-header h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.4px;
+  font-weight: 800;
+}
+
+.login-header .slogan {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.login-header .inst-badge {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.login-body {
+  padding: 26px;
+}
+
+.api-config-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+/* ==================== APP SHELL & NAVIGATION ==================== */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--navy-900);
+  color: #ffffff;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: var(--shadow-md);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.topbar-title {
+  font-weight: 800;
+  font-size: 15.5px;
+  letter-spacing: 0.3px;
+}
+
+.topbar-sub {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.admin-layout {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.admin-sidebar {
+  width: 245px;
+  background: #ffffff;
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.nav-tab:hover {
+  background: #f1f5f9;
+  color: var(--navy-900);
+}
+
+.nav-tab.active {
+  background: var(--navy-900);
+  color: #ffffff;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 22px;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ==================== CARDS, STATS, BADGES ==================== */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  margin-bottom: 18px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--navy-700);
+}
+
+.stat-card.green { border-left-color: var(--keldi); }
+.stat-card.red { border-left-color: var(--ketdi); }
+.stat-card.blue { border-left-color: var(--blue-accent); }
+.stat-card.amber { border-left-color: var(--warn); }
+
+.stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--navy-900);
+  line-height: 1.1;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.badge-keldi { background: var(--keldi-soft); color: var(--keldi-dark); border: 1px solid var(--keldi-border); }
+.badge-ketdi { background: var(--ketdi-soft); color: var(--ketdi-dark); border: 1px solid var(--ketdi-border); }
+.badge-navy { background: var(--blue-soft); color: var(--navy-800); border: 1px solid #bfdbfe; }
+.badge-warn { background: var(--warn-soft); color: #92400e; border: 1px solid #fde68a; }
+.badge-muted { background: #f1f5f9; color: var(--text-muted); border: 1px solid #e2e8f0; }
+
+/* ==================== TABLES ==================== */
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+thead th {
+  background: #f8fafc;
+  color: var(--navy-900);
+  font-weight: 700;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #edf2f7;
+  vertical-align: middle;
+}
+
+tbody tr:hover {
+  background: #f8fbff;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* ==================== CHARTS ==================== */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 95px 1fr 75px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.bar-track {
+  height: 12px;
+  background: #eef2f6;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+}
+
+.bar-fill-keldi {
+  background: var(--keldi);
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.bar-fill-ketdi {
+  background: var(--blue-accent);
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+/* ==================== STUDENT CABINET ==================== */
+
+.student-container {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.student-hero {
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.student-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 18px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.16);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 800;
+  color: #ffffff;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.student-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.face-cta-card {
+  text-align: center;
+  padding: 28px 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 18px;
+}
+
+.big-face-btn {
+  width: 100%;
+  max-width: 420px;
+  padding: 18px 22px;
+  font-size: 17px;
+  font-weight: 800;
+  border-radius: 16px;
+  letter-spacing: 0.2px;
+  white-space: normal;
+  text-align: center;
+}
+
+/* ==================== FACE ID SCANNER MODAL ==================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 20, 38, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 1000;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 560px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 22px;
+  position: relative;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.scanner-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #071426;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid var(--navy-700);
+}
+
+.scanner-stage video,
+.scanner-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.scanner-oval-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.scanner-ring {
+  width: 56%;
+  height: 76%;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 9999px rgba(7, 20, 38, 0.36);
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.scanner-ring.ready {
+  border-style: solid;
+  border-color: #10b981;
+  animation: pulseRing 1.4s infinite;
+}
+
+.scanner-ring.warn {
+  border-color: #f59e0b;
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 9999px rgba(7, 20, 38, 0.32), 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 9999px rgba(7, 20, 38, 0.32), 0 0 0 14px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 9999px rgba(7, 20, 38, 0.32), 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.scanner-scanline {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+  animation: scanMove 2.2s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes scanMove {
+  0% { top: 15%; opacity: 0.2; }
+  50% { top: 82%; opacity: 1; }
+  100% { top: 15%; opacity: 0.2; }
+}
+
+.scanner-status-pill {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: var(--navy-900);
+  font-weight: 700;
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.step-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.step-dot {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.step-dot.active {
+  background: var(--blue-accent);
+  color: #ffffff;
+}
+
+.step-dot.done {
+  background: var(--keldi);
+  color: #ffffff;
+}
+
+/* ==================== RESULT SCREENS (KELDI / KETDI) ==================== */
+
+.result-banner {
+  border-radius: var(--radius-lg);
+  padding: 26px 20px;
+  text-align: center;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.result-banner.keldi {
+  background: linear-gradient(135deg, #0e9f6e, #046c4e);
+}
+
+.result-banner.ketdi {
+  background: linear-gradient(135deg, #e02424, #9b1c1c);
+}
+
+.result-icon-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+
+.result-photo-preview {
+  width: 112px;
+  height: 112px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 3px solid #ffffff;
+  margin: 12px auto 0;
+  display: block;
+}
+
+/* ==================== MAP ==================== */
+
+.map-canvas {
+  width: 100%;
+  height: 490px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #e2e8f0;
+  z-index: 1;
+}
+
+/* ==================== TOAST & LOADING ==================== */
+
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2000;
+  max-width: 380px;
+}
+
+.toast {
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  background: var(--navy-900);
+  animation: fadeInUp 0.2s ease;
+}
+
+.toast.success { background: var(--keldi-dark); }
+.toast.error { background: var(--ketdi-dark); }
+.toast.warn { background: var(--warn); }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #cbd5e1;
+  transition: 0.25s;
+  border-radius: 26px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  transition: 0.25s;
+  border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: var(--keldi);
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(22px);
+}
+
+.thumb-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  background: #f1f5f9;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media (max-width: 900px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+  .admin-sidebar {
+    width: 100%;
+    max-width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .nav-tab {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .main-content {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+  .topbar-sub {
+    display: none;
+  }
+  .user-chip span.user-name-text {
+    display: none;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .big-face-btn {
+    font-size: 15px;
+    padding: 15px 16px;
+  }
+  .map-canvas {
+    height: 360px;
+  }
+  .toast-container {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="appRoot"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- External & Bundled Libraries: face-api.js (local fast bundle), SheetJS (xlsx), Leaflet -->
+  <script src="https://unpkg.com/@vladmandic/face-api@1/dist/face-api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- App Modules -->
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Frontend Konfiguratsiya va Yordamchilar
+ */
+
+window.IBA_CONFIG = {
+  APP_NAME: 'IBA PRACTICE CONTROL',
+  SLOGAN: 'Talabalar amaliyoti — Face ID, GPS va avtomatik nazorat.',
+  INSTITUTION: 'Xalqaro Innovatsion Tibbiyot Texnikumi',
+  // Agar tashqi HTTPS hosting (GitHub Pages / Vercel / Cloudflare Pages) da ishlatsangiz,
+  // shu yerga Google Apps Script Web App (/exec) havolasini yozing:
+  GAS_WEBAPP_URL: '',
+  FACE_MODEL_URLS: [
+    '/models',
+    'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1/model',
+    'https://unpkg.com/@vladmandic/face-api@1/model'
+  ]
+};
+
+window.IBA_UTILS = {
+  esc: function (str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  toast: function (message, type) {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || 'info');
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 260);
+    }, 4200);
+  },
+
+  isGasEmbedded: function () {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  },
+
+  getApiEndpoint: function () {
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromParam = urlParams.get('api');
+    if (fromParam) {
+      try { sessionStorage.setItem('iba_gas_url', fromParam); } catch (e) {}
+      return fromParam.trim();
+    }
+    try {
+      const fromSess = sessionStorage.getItem('iba_gas_url');
+      if (fromSess) return fromSess.trim();
+    } catch (e) {}
+    const configured = String(window.IBA_CONFIG.GAS_WEBAPP_URL || '').trim();
+    if (configured) return configured;
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return window.location.origin + '/api';
+    }
+    // Vercel yoki boshqa HTTPS hosting: same-origin Serverless Proxy (/api/proxy)
+    return window.location.origin + '/api/proxy';
+  },
+
+  setApiEndpoint: function (url) {
+    const clean = String(url || '').trim();
+    window.IBA_CONFIG.GAS_WEBAPP_URL = clean;
+    try {
+      if (clean) sessionStorage.setItem('iba_gas_url', clean);
+      else sessionStorage.removeItem('iba_gas_url');
+    } catch (e) {}
+  },
+
+  todayIsoDate: function () {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+};
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Server API aloqa moduli
+ * Barcha ma'lumotlar Google Sheets + Apps Script serveridan olinadi (localStorage ishlatilmaydi).
+ */
+
+window.IBA_API = (function () {
+  let authToken = '';
+  const photoCache = new Map();
+
+  try {
+    authToken = sessionStorage.getItem('iba_session_token') || '';
+  } catch (e) {}
+
+  function setToken(token) {
+    authToken = token || '';
+    try {
+      if (authToken) sessionStorage.setItem('iba_session_token', authToken);
+      else sessionStorage.removeItem('iba_session_token');
+    } catch (e) {}
+  }
+
+  function getToken() {
+    return authToken;
+  }
+
+  function clearSession() {
+    setToken('');
+    photoCache.clear();
+  }
+
+  function callServer(action, payload) {
+    const reqObj = {
+      action: action,
+      token: authToken,
+      payload: payload || {}
+    };
+
+    // 1. Agar Apps Script HtmlService ichida ishlayotgan bo'lsa
+    if (window.IBA_UTILS.isGasEmbedded()) {
+      return new Promise(function (resolve, reject) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (!res || res.ok !== true) {
+              reject(new Error((res && res.error) || 'Server xatosi yuz berdi.'));
+              return;
+            }
+            resolve(res.data);
+          })
+          .withFailureHandler(function (err) {
+            reject(new Error((err && err.message) || String(err)));
+          })
+          .handleApiRequest(reqObj);
+      });
+    }
+
+    // 2. Agar alohida HTTPS frontend sifatida Apps Script Web App (/exec) ga ulansa
+    const endpoint = window.IBA_UTILS.getApiEndpoint();
+    if (!endpoint) {
+      return Promise.reject(new Error('API_URL_MISSING: Google Apps Script Web App havolasini kiriting.'));
+    }
+
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(reqObj)
+    })
+      .then(function (resp) {
+        if (!resp.ok) {
+          throw new Error('HTTP xatosi: ' + resp.status);
+        }
+        return resp.json();
+      })
+      .then(function (res) {
+        if (!res || res.ok !== true) {
+          throw new Error((res && res.error) || 'Server xatosi yuz berdi.');
+        }
+        return res.data;
+      });
+  }
+
+  function fetchSecurePhoto(fileId) {
+    if (!fileId) return Promise.resolve('');
+    if (photoCache.has(fileId)) {
+      return Promise.resolve(photoCache.get(fileId));
+    }
+    return callServer('getPhoto', { fileId: fileId }).then(function (res) {
+      const dataUrl = res && res.dataUrl ? res.dataUrl : '';
+      if (dataUrl) photoCache.set(fileId, dataUrl);
+      return dataUrl;
+    });
+  }
+
+  return {
+    setToken: setToken,
+    getToken: getToken,
+    clearSession: clearSession,
+    call: callServer,
+    fetchSecurePhoto: fetchSecurePhoto
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Real Face ID (face-api.js) va Liveness Detection moduli
+ */
+
+window.IBA_FACE = (function () {
+  let modelsLoaded = false;
+  let modelsLoadingPromise = null;
+  let activeStream = null;
+  let activeLoopTimer = null;
+  let isCancelled = false;
+
+  function withTimeout(promise, ms, msg) {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error(msg)); }, ms);
+      })
+    ]).finally(function () {
+      clearTimeout(timer);
+    });
+  }
+
+  async function ensureModelsLoaded(onProgress) {
+    if (modelsLoaded) return;
+    if (modelsLoadingPromise) return modelsLoadingPromise;
+
+    if (typeof faceapi === 'undefined') {
+      throw new Error('face-api.js kutubxonasi yuklanmadi. Internet ulanishini tekshiring.');
+    }
+
+    modelsLoadingPromise = (async function () {
+      const urls = (window.IBA_UTILS && window.IBA_UTILS.isGasEmbedded())
+        ? window.IBA_CONFIG.FACE_MODEL_URLS.filter(function (u) { return u.indexOf('http') === 0; })
+        : window.IBA_CONFIG.FACE_MODEL_URLS;
+
+      let lastErr = null;
+      for (let i = 0; i < urls.length; i++) {
+        const base = urls[i];
+        try {
+          if (onProgress) onProgress('Face ID neyron modellari yuklanmoqda...');
+          await withTimeout(Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(base),
+            faceapi.nets.faceLandmark68Net.loadFromUri(base),
+            faceapi.nets.faceRecognitionNet.loadFromUri(base)
+          ]), 18000, 'Model yuklash vaqti tugadi (' + base + ')');
+          modelsLoaded = true;
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      modelsLoadingPromise = null;
+      throw new Error('Face ID modellarini yuklab bo\'lmadi: ' + (lastErr ? lastErr.message : 'Noma\'lum xato'));
+    })();
+
+    return modelsLoadingPromise;
+  }
+
+  function ptDist(a, b) {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function eyeAspectRatio(pts) {
+    // pts: 6 ta ko'z nuqtasi
+    const v1 = ptDist(pts[1], pts[5]);
+    const v2 = ptDist(pts[2], pts[4]);
+    const h = ptDist(pts[0], pts[3]);
+    if (h <= 0.0001) return 0.3;
+    return (v1 + v2) / (2.0 * h);
+  }
+
+  function analyzeFaceGeometry(detection, videoEl) {
+    const box = detection.detection.box;
+    const score = detection.detection.score;
+    const positions = detection.landmarks.positions;
+
+    const vw = videoEl.videoWidth || 640;
+    const vh = videoEl.videoHeight || 480;
+    const widthRatio = box.width / vw;
+    const centerX = (box.x + box.width / 2) / vw;
+    const centerY = (box.y + box.height / 2) / vh;
+
+    // 68-nuqtali landmarklar: 1 = chap yonoq, 15 = o'ng yonoq, 30 = burun uchi
+    const jawLeft = positions[1];
+    const jawRight = positions[15];
+    const noseTip = positions[30];
+    const dLeft = Math.max(1, noseTip.x - jawLeft.x);
+    const dRight = Math.max(1, jawRight.x - noseTip.x);
+    const yawRatio = (dRight - dLeft) / (dRight + dLeft);
+
+    // Ko'zlar: 36..41 va 42..47
+    const leftEye = positions.slice(36, 42);
+    const rightEye = positions.slice(42, 48);
+    const ear = (eyeAspectRatio(leftEye) + eyeAspectRatio(rightEye)) / 2;
+
+    return {
+      score: score,
+      widthRatio: widthRatio,
+      centerX: centerX,
+      centerY: centerY,
+      yawRatio: yawRatio,
+      ear: ear,
+      box: box,
+      positions: positions
+    };
+  }
+
+  function computeFrameStats(videoEl, offscreenCanvas, prevFrameBytes) {
+    const w = 64;
+    const h = 48;
+    offscreenCanvas.width = w;
+    offscreenCanvas.height = h;
+    const ctx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(videoEl, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+
+    let lumSum = 0;
+    let diffSum = 0;
+    const currentLuma = new Uint8Array(w * h);
+
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const luma = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+      currentLuma[p] = luma;
+      lumSum += luma;
+      if (prevFrameBytes) {
+        diffSum += Math.abs(luma - prevFrameBytes[p]);
+      }
+    }
+
+    const avgBrightness = lumSum / (w * h);
+    const motionDiff = prevFrameBytes ? (diffSum / (w * h)) : 0;
+    return {
+      avgBrightness: avgBrightness,
+      motionDiff: motionDiff,
+      lumaBuffer: currentLuma
+    };
+  }
+
+  function captureHighQualityJpeg(videoEl) {
+    const maxW = 960;
+    const vw = videoEl.videoWidth || 640;
+    const vh = videoEl.videoHeight || 480;
+    const scale = vw > maxW ? (maxW / vw) : 1;
+    const cw = Math.round(vw * scale);
+    const ch = Math.round(vh * scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    // Saqlanadigan rasm tabiiy (ko'zgusiz) yo'nalishda bo'lishi uchun to'g'ridan-to'g'ri chizamiz
+    ctx.drawImage(videoEl, 0, 0, cw, ch);
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
+  function drawOverlay(canvasEl, videoEl, geo) {
+    if (!canvasEl || !videoEl.videoWidth) return;
+    canvasEl.width = videoEl.videoWidth;
+    canvasEl.height = videoEl.videoHeight;
+    const ctx = canvasEl.getContext('2d');
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    if (!geo) return;
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    const b = geo.box;
+    ctx.strokeRect(b.x, b.y, b.width, b.height);
+
+    ctx.fillStyle = '#10b981';
+    for (let i = 0; i < geo.positions.length; i += 2) {
+      const p = geo.positions[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  async function openCameraStream(videoEl) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Brauzeringiz kamera API sini qo\'llab-quvvatlamaydi yoki HTTPS ulanish talab qilinadi.');
+    }
+    const candidates = [
+      { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: 'user' }, audio: false },
+      { video: true, audio: false }
+    ];
+    let stream = null;
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(candidates[i]);
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          throw new Error('Kamera ruxsati berilmadi. Brauzer manzil satridan kameraga ruxsat bering.');
+        }
+        if (err && err.name === 'NotFoundError') {
+          throw new Error('Qurilmada kamera topilmadi.');
+        }
+      }
+    }
+    if (!stream) {
+      if (lastErr && lastErr.name === 'NotReadableError') {
+        throw new Error('Kamera boshqa dastur tomonidan band qilingan. Uni yopib qayta urining.');
+      }
+      throw new Error('Kamerani ishga tushirib bo\'lmadi: ' + (lastErr ? lastErr.message : 'Noma\'lum xato'));
+    }
+    activeStream = stream;
+    const metaReady = new Promise(function (resolve) {
+      let done = false;
+      const finish = function () {
+        if (!done) {
+          done = true;
+          resolve();
+        }
+      };
+      videoEl.addEventListener('loadedmetadata', finish, { once: true });
+      videoEl.addEventListener('loadeddata', finish, { once: true });
+      setTimeout(finish, 1200);
+    });
+    videoEl.srcObject = stream;
+    videoEl.play().catch(function () {});
+    await metaReady;
+    return stream;
+  }
+
+  function stopCamera() {
+    isCancelled = true;
+    if (activeLoopTimer) {
+      clearTimeout(activeLoopTimer);
+      activeLoopTimer = null;
+    }
+    if (activeStream) {
+      activeStream.getTracks().forEach(function (t) { t.stop(); });
+      activeStream = null;
+    }
+  }
+
+  function buildScannerModalHtml(title, subtitle, showSteps) {
+    return `
+      <div class="modal-backdrop" id="faceModalBackdrop">
+        <div class="modal-box">
+          <div class="modal-header">
+            <div>
+              <h3 style="margin:0;color:var(--navy-900);font-size:18px;">${window.IBA_UTILS.esc(title)}</h3>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${window.IBA_UTILS.esc(subtitle)}</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="faceCloseBtn">✕ Yopish</button>
+          </div>
+          <div class="scanner-stage">
+            <video id="faceVideo" autoplay muted playsinline></video>
+            <canvas id="faceOverlayCanvas"></canvas>
+            <div class="scanner-oval-overlay">
+              <div class="scanner-ring" id="faceScannerRing"></div>
+            </div>
+            <div class="scanner-scanline"></div>
+          </div>
+          ${showSteps ? `
+            <div class="step-dots" id="faceRegSteps">
+              <span class="step-dot active" data-step="0">1. To'g'ri</span>
+              <span class="step-dot" data-step="1">2. Chapga</span>
+              <span class="step-dot" data-step="2">3. O'ngga</span>
+            </div>
+          ` : ''}
+          <div class="scanner-status-pill" id="faceStatusPill">Kamera ishga tushirilmoqda...</div>
+          <div id="faceSubHint" style="text-align:center;font-size:12.5px;color:var(--text-muted);margin-top:8px;">
+            Yuzingizni ramka markaziga joylashtiring va yorug'lik yetarli ekaniga ishonch hosil qiling.
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openModalDOM(html) {
+    closeModalDOM();
+    const wrap = document.createElement('div');
+    wrap.id = 'faceModalRoot';
+    wrap.innerHTML = html;
+    document.body.appendChild(wrap);
+  }
+
+  function closeModalDOM() {
+    stopCamera();
+    const existing = document.getElementById('faceModalRoot');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
+  }
+
+  /**
+   * 3 burchakdan haqiqiy yuzni ro'yxatdan o'tkazish (To'g'ri -> Chap -> O'ng)
+   */
+  async function runRegistration(studentLabel) {
+    isCancelled = false;
+    openModalDOM(buildScannerModalHtml(
+      'Face ID — Yuzni ro\'yxatdan o\'tkazish',
+      studentLabel || 'Biometrik shablon yaratish',
+      true
+    ));
+
+    const videoEl = document.getElementById('faceVideo');
+    const canvasEl = document.getElementById('faceOverlayCanvas');
+    const statusPill = document.getElementById('faceStatusPill');
+    const subHint = document.getElementById('faceSubHint');
+    const ringEl = document.getElementById('faceScannerRing');
+    const closeBtn = document.getElementById('faceCloseBtn');
+
+    return new Promise(async function (resolve, reject) {
+      closeBtn.onclick = function () {
+        closeModalDOM();
+        reject(new Error('Yuzni ro\'yxatdan o\'tkazish bekor qilindi.'));
+      };
+
+      try {
+        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
+        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
+        if (isCancelled) return;
+        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
+        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        if (isCancelled) return;
+        statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
+
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.58 });
+        const offscreen = document.createElement('canvas');
+        let prevLuma = null;
+
+        const steps = [
+          {
+            label: '1-bosqich: Kameraga to‘g‘ri qarang',
+            check: function (g) { return Math.abs(g.yawRatio) <= 0.085; },
+            angleName: 'FRONT'
+          },
+          {
+            label: '2-bosqich: Boshingizni biroz CHAPGA buring',
+            check: function (g) { return g.yawRatio <= -0.105; },
+            angleName: 'LEFT'
+          },
+          {
+            label: '3-bosqich: Boshingizni biroz O‘NGGA buring',
+            check: function (g) { return g.yawRatio >= 0.105; },
+            angleName: 'RIGHT'
+          }
+        ];
+
+        const capturedDescriptors = [];
+        const capturedAngles = [];
+        let refPhotoBase64 = '';
+        let stepIdx = 0;
+        let holdFrames = 0;
+
+        async function tick() {
+          if (isCancelled) return;
+          try {
+            const frameStats = computeFrameStats(videoEl, offscreen, prevLuma);
+            prevLuma = frameStats.lumaBuffer;
+
+            const det = await faceapi
+              .detectSingleFace(videoEl, detectorOpts)
+              .withFaceLandmarks()
+              .withFaceDescriptor();
+
+            if (isCancelled) return;
+
+            if (!det) {
+              ringEl.className = 'scanner-ring warn';
+              drawOverlay(canvasEl, videoEl, null);
+              statusPill.textContent = 'Yuz aniqlanmadi. Kameraga qarang.';
+              holdFrames = 0;
+              activeLoopTimer = setTimeout(tick, 120);
+              return;
+            }
+
+            const geo = analyzeFaceGeometry(det, videoEl);
+            drawOverlay(canvasEl, videoEl, geo);
+
+            if (frameStats.avgBrightness < 40) {
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Yorug‘lik yetarli emas. Yorug‘roq joyga o‘ting.';
+              holdFrames = 0;
+              activeLoopTimer = setTimeout(tick, 140);
+              return;
+            }
+
+            if (geo.widthRatio < 0.16) {
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Kameraga biroz yaqinroq keling.';
+              holdFrames = 0;
+              activeLoopTimer = setTimeout(tick, 120);
+              return;
+            }
+
+            if (geo.score < 0.62) {
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Yuz aniq ko‘rinmayapti. Harakatsiz turing.';
+              holdFrames = 0;
+              activeLoopTimer = setTimeout(tick, 120);
+              return;
+            }
+
+            const currentStep = steps[stepIdx];
+            statusPill.textContent = currentStep.label;
+
+            if (currentStep.check(geo)) {
+              holdFrames += 1;
+              ringEl.className = 'scanner-ring ready';
+              subHint.textContent = 'Ajoyib! Qimirlamang (' + holdFrames + '/2)...';
+
+              if (holdFrames >= 2) {
+                capturedDescriptors.push(Array.from(det.descriptor));
+                capturedAngles.push(currentStep.angleName);
+                if (stepIdx === 0) {
+                  refPhotoBase64 = captureHighQualityJpeg(videoEl);
+                }
+
+                // Step dot UI yangilash
+                const dot = document.querySelector('#faceRegSteps .step-dot[data-step="' + stepIdx + '"]');
+                if (dot) dot.className = 'step-dot done';
+
+                stepIdx += 1;
+                holdFrames = 0;
+
+                if (stepIdx >= steps.length) {
+                  statusPill.textContent = 'Biometrik shablon tayyor! Saqlanmoqda...';
+                  closeModalDOM();
+                  resolve({
+                    descriptors: capturedDescriptors,
+                    angles: capturedAngles,
+                    photoBase64: refPhotoBase64
+                  });
+                  return;
+                } else {
+                  const nextDot = document.querySelector('#faceRegSteps .step-dot[data-step="' + stepIdx + '"]');
+                  if (nextDot) nextDot.className = 'step-dot active';
+                  subHint.textContent = 'Keyingi burchak uchun tayyorlaning...';
+                }
+              }
+            } else {
+              holdFrames = 0;
+              ringEl.className = 'scanner-ring';
+              subHint.textContent = stepIdx === 0
+                ? 'Yuzingizni to‘g‘ri tuting.'
+                : (stepIdx === 1 ? 'Boshingizni chapga biroz buring.' : 'Boshingizni o‘ngga biroz buring.');
+            }
+          } catch (loopErr) {
+            closeModalDOM();
+            reject(loopErr);
+            return;
+          }
+          activeLoopTimer = setTimeout(tick, 110);
+        }
+
+        activeLoopTimer = setTimeout(tick, 180);
+      } catch (err) {
+        closeModalDOM();
+        reject(err);
+      }
+    });
+  }
+
+  /**
+   * Face ID + Anti-Spoof Liveness Detection bilan davomat tekshiruvi
+   */
+  async function runAttendanceScan(options) {
+    const livenessEnabled = options && options.livenessEnabled !== false;
+    const expectedAction = (options && options.nextType) || 'KELDI';
+    isCancelled = false;
+
+    openModalDOM(buildScannerModalHtml(
+      'Face ID Tekshiruvi — ' + expectedAction,
+      livenessEnabled ? 'Haqiqiy inson (Liveness) va biometrik tasdiqlash' : 'Biometrik tasdiqlash',
+      false
+    ));
+
+    const videoEl = document.getElementById('faceVideo');
+    const canvasEl = document.getElementById('faceOverlayCanvas');
+    const statusPill = document.getElementById('faceStatusPill');
+    const subHint = document.getElementById('faceSubHint');
+    const ringEl = document.getElementById('faceScannerRing');
+    const closeBtn = document.getElementById('faceCloseBtn');
+
+    return new Promise(async function (resolve, reject) {
+      closeBtn.onclick = function () {
+        closeModalDOM();
+        reject(new Error('Face ID tekshiruvi bekor qilindi.'));
+      };
+
+      try {
+        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
+        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
+        if (isCancelled) return;
+        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
+        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        if (isCancelled) return;
+        statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
+
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.58 });
+        const offscreen = document.createElement('canvas');
+        let prevLuma = null;
+
+        // 2-bosqichli kuchaytirilgan liveness sinovi: Ko'z pirpiratish + Tasodifiy bosh burish
+        const turnDirections = ['TURN_LEFT', 'TURN_RIGHT'];
+        const chosenTurn = turnDirections[Math.floor(Math.random() * turnDirections.length)];
+
+        let framesAnalyzed = 0;
+        let motionSamples = [];
+        let earHistory = [];
+        let blinkDipDetected = false;
+        let blinkDetected = false;
+        let headTurnDetected = false;
+        let challengePassed = !livenessEnabled;
+        let straightHold = 0;
+        const startTime = Date.now();
+
+        async function tick() {
+          if (isCancelled) return;
+          if (Date.now() - startTime > 50000) {
+            closeModalDOM();
+            reject(new Error('Tekshiruv vaqti tugadi (50 soniya). Qayta urinib ko‘ring.'));
+            return;
+          }
+
+          try {
+            const frameStats = computeFrameStats(videoEl, offscreen, prevLuma);
+            prevLuma = frameStats.lumaBuffer;
+            if (framesAnalyzed > 0) {
+              motionSamples.push(frameStats.motionDiff);
+            }
+
+            const det = await faceapi
+              .detectSingleFace(videoEl, detectorOpts)
+              .withFaceLandmarks()
+              .withFaceDescriptor();
+
+            if (isCancelled) return;
+
+            if (!det) {
+              ringEl.className = 'scanner-ring warn';
+              drawOverlay(canvasEl, videoEl, null);
+              statusPill.textContent = 'Yuz topilmadi. Kameraga to‘g‘ri qarang.';
+              activeLoopTimer = setTimeout(tick, 120);
+              return;
+            }
+
+            const geo = analyzeFaceGeometry(det, videoEl);
+            drawOverlay(canvasEl, videoEl, geo);
+
+            if (frameStats.avgBrightness < 38) {
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Yorug‘lik juda past. Yorug‘roq joyga o‘ting.';
+              activeLoopTimer = setTimeout(tick, 130);
+              return;
+            }
+            if (geo.widthRatio < 0.16) {
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Yuzingizni kameraga yaqinroq tuting.';
+              activeLoopTimer = setTimeout(tick, 120);
+              return;
+            }
+
+            framesAnalyzed += 1;
+            earHistory.push(geo.ear);
+            if (earHistory.length > 24) earHistory.shift();
+
+            // Moslashuvchan ko'z pirpiratish (EAR) tekshiruvi
+            const maxEar = Math.max.apply(null, earHistory);
+            const closeThresh = Math.min(0.215, maxEar * 0.80);
+            const openThresh = Math.max(0.185, maxEar * 0.88);
+            if (geo.ear < closeThresh) {
+              blinkDipDetected = true;
+            }
+            if (blinkDipDetected && geo.ear > openThresh) {
+              blinkDetected = true;
+            }
+
+            if (!challengePassed) {
+              ringEl.className = 'scanner-ring';
+              if (!blinkDetected) {
+                statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni bir marta pirpirating';
+                subHint.textContent = 'Rasm va ekran orqali kirishga qarshi himoya faol';
+              } else if (!headTurnDetected) {
+                if (chosenTurn === 'TURN_LEFT') {
+                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz CHAPGA buring';
+                  subHint.textContent = 'Ko‘z pirpiratish tasdiqlandi ✓ Endi boshingizni chapga buring';
+                  if (geo.yawRatio <= -0.105 && framesAnalyzed >= 6) {
+                    headTurnDetected = true;
+                    challengePassed = true;
+                  }
+                } else {
+                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz O‘NGGA buring';
+                  subHint.textContent = 'Ko‘z pirpiratish tasdiqlandi ✓ Endi boshingizni o‘ngga buring';
+                  if (geo.yawRatio >= 0.105 && framesAnalyzed >= 6) {
+                    headTurnDetected = true;
+                    challengePassed = true;
+                  }
+                }
+              }
+              activeLoopTimer = setTimeout(tick, 95);
+              return;
+            }
+
+            // Challenge o'tgandan so'ng to'g'ri frontal kadr olish
+            if (Math.abs(geo.yawRatio) <= 0.10 && geo.score >= 0.62) {
+              straightHold += 1;
+              ringEl.className = 'scanner-ring ready';
+              statusPill.textContent = 'Tasdiqlanmoqda... Qimirlamang';
+              subHint.textContent = 'Yuqori sifatli kadr olinmoqda...';
+
+              if (straightHold >= 2 && framesAnalyzed >= 6) {
+                const avgMotion = motionSamples.length > 0
+                  ? motionSamples.reduce(function (a, b) { return a + b; }, 0) / motionSamples.length
+                  : 0;
+
+                if (livenessEnabled && avgMotion < 0.25) {
+                  // Qotib qolgan soxta video/rasm oqimi
+                  closeModalDOM();
+                  reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi (statik rasm rad etildi).'));
+                  return;
+                }
+
+                const photoBase64 = captureHighQualityJpeg(videoEl);
+                const descriptor = Array.from(det.descriptor);
+                closeModalDOM();
+
+                resolve({
+                  descriptor: descriptor,
+                  photoBase64: photoBase64,
+                  liveness: {
+                    passed: true,
+                    challengeType: 'BLINK+' + chosenTurn,
+                    challengeMatched: true,
+                    blinkDetected: blinkDetected,
+                    headTurnDetected: headTurnDetected,
+                    framesAnalyzed: framesAnalyzed,
+                    frameMotionVariance: Math.round(avgMotion * 1000) / 1000
+                  }
+                });
+                return;
+              }
+            } else {
+              straightHold = 0;
+              ringEl.className = 'scanner-ring warn';
+              statusPill.textContent = 'Endi kameraga TO‘G‘RI qarang';
+              subHint.textContent = 'Yuzingizni to‘g‘rilang, tasdiqlash yakunlanmoqda';
+            }
+          } catch (err) {
+            closeModalDOM();
+            reject(err);
+            return;
+          }
+          activeLoopTimer = setTimeout(tick, 95);
+        }
+
+        activeLoopTimer = setTimeout(tick, 180);
+      } catch (err) {
+        closeModalDOM();
+        reject(err);
+      }
+    });
+  }
+
+  return {
+    ensureModelsLoaded: ensureModelsLoaded,
+    runRegistration: runRegistration,
+    runAttendanceScan: runAttendanceScan,
+    stopCamera: stopCamera
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — GPS (faqat davomat paytida) va Admin Xarita moduli
+ */
+
+window.IBA_GPS_MAP = (function () {
+  let googleMapsLoadedKey = '';
+  let googleMapsPromise = null;
+  let leafletInstance = null;
+  let googleMapInstance = null;
+
+  function captureOnDemandGps(gpsEnabled) {
+    if (!gpsEnabled) {
+      return Promise.resolve({ gps: null, gpsStatus: 'DISABLED' });
+    }
+    if (!navigator.geolocation) {
+      return Promise.resolve({ gps: null, gpsStatus: 'UNAVAILABLE' });
+    }
+    return new Promise(function (resolve) {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          resolve({
+            gps: {
+              latitude: pos.coords.latitude,
+              longitude: pos.coords.longitude,
+              accuracy: pos.coords.accuracy
+            },
+            gpsStatus: 'OK'
+          });
+        },
+        function (err) {
+          let status = 'UNAVAILABLE';
+          if (err && err.code === 1) status = 'DENIED';
+          else if (err && err.code === 3) status = 'TIMEOUT';
+          resolve({ gps: null, gpsStatus: status });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
+        }
+      );
+    });
+  }
+
+  function loadGoogleMapsScript(apiKey) {
+    if (window.google && window.google.maps && googleMapsLoadedKey === apiKey) {
+      return Promise.resolve();
+    }
+    if (googleMapsPromise && googleMapsLoadedKey === apiKey) {
+      return googleMapsPromise;
+    }
+    googleMapsLoadedKey = apiKey;
+    googleMapsPromise = new Promise(function (resolve, reject) {
+      const cbName = '__ibaGoogleMapsReady_' + Date.now();
+      window[cbName] = function () {
+        delete window[cbName];
+        resolve();
+      };
+      const script = document.createElement('script');
+      script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(apiKey) + '&callback=' + cbName;
+      script.async = true;
+      script.onerror = function () {
+        reject(new Error('Google Maps JS API yuklanmadi.'));
+      };
+      document.head.appendChild(script);
+    });
+    return googleMapsPromise;
+  }
+
+  function buildPopupHtml(marker, photoElemId) {
+    const esc = window.IBA_UTILS.esc;
+    const isKeldi = marker.type === 'KELDI';
+    const badgeClass = isKeldi ? 'badge-keldi' : 'badge-ketdi';
+    const mapsHref = marker.mapsUrl || ('https://www.google.com/maps?q=' + marker.latitude + ',' + marker.longitude);
+
+    return `
+      <div style="min-width:230px;font-family:Inter,sans-serif;line-height:1.45;">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+          <div id="${esc(photoElemId)}" style="width:52px;height:52px;border-radius:10px;background:#e2e8f0;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;color:#64748b;">
+            Rasm...
+          </div>
+          <div>
+            <div style="font-weight:700;color:#0b1f3a;font-size:13.5px;">${esc(marker.fio)}</div>
+            <div style="font-size:12px;color:#52637a;">Guruh: <b>${esc(marker.group)}</b></div>
+            <span class="badge ${badgeClass}" style="margin-top:3px;">${esc(marker.type)} — ${esc(marker.time)}</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#334155;border-top:1px solid #e2e8f0;padding-top:6px;">
+          <div>🟢 KELDI: <b>${esc(marker.keldiTime || '—')}</b></div>
+          <div>🔴 KETDI: <b>${esc(marker.ketdiTime || '—')}</b></div>
+          <div>📍 Koordinata: <b>${esc(marker.latitude)}, ${esc(marker.longitude)}</b></div>
+          <div>🎯 Aniqlik: <b>${marker.gpsAccuracy ? ('±' + esc(marker.gpsAccuracy) + ' m') : 'N/A'}</b></div>
+        </div>
+        <div style="margin-top:8px;">
+          <a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer"
+             style="display:inline-block;padding:6px 10px;background:#0b1f3a;color:#fff;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;">
+            🗺 Google Maps orqali ochish
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  function hydratePopupPhoto(photoElemId, fileId) {
+    if (!fileId) {
+      const el = document.getElementById(photoElemId);
+      if (el) el.textContent = 'Yo\'q';
+      return;
+    }
+    window.IBA_API.fetchSecurePhoto(fileId).then(function (dataUrl) {
+      const el = document.getElementById(photoElemId);
+      if (!el) return;
+      if (dataUrl) {
+        el.innerHTML = '<img src="' + dataUrl + '" alt="Talaba" style="width:100%;height:100%;object-fit:cover;">';
+      } else {
+        el.textContent = 'Yo\'q';
+      }
+    }).catch(function () {
+      const el = document.getElementById(photoElemId);
+      if (el) el.textContent = 'Xato';
+    });
+  }
+
+  async function renderMap(containerId, markers, googleMapsApiKey) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const validMarkers = (markers || []).filter(function (m) {
+      return m.hasGps && isFinite(m.latitude) && isFinite(m.longitude);
+    });
+
+    if (leafletInstance) {
+      try { leafletInstance.remove(); } catch (e) {}
+      leafletInstance = null;
+    }
+    googleMapInstance = null;
+    container.innerHTML = '';
+
+    // 1. Agar Google Maps API Key berilgan bo'lsa — haqiqiy Google Maps JS API
+    if (googleMapsApiKey) {
+      try {
+        await loadGoogleMapsScript(googleMapsApiKey);
+        const center = validMarkers.length > 0
+          ? { lat: validMarkers[0].latitude, lng: validMarkers[0].longitude }
+          : { lat: 41.2995, lng: 69.2401 }; // Toshkent markazi
+
+        googleMapInstance = new google.maps.Map(container, {
+          center: center,
+          zoom: validMarkers.length > 0 ? 12 : 6,
+          mapTypeControl: true,
+          streetViewControl: false
+        });
+
+        const bounds = new google.maps.LatLngBounds();
+        const infoWindow = new google.maps.InfoWindow();
+
+        validMarkers.forEach(function (m, idx) {
+          const isKeldi = m.type === 'KELDI';
+          const pin = new google.maps.Marker({
+            position: { lat: m.latitude, lng: m.longitude },
+            map: googleMapInstance,
+            title: m.fio + ' (' + m.type + ')',
+            icon: {
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 9,
+              fillColor: isKeldi ? '#0e9f6e' : '#e02424',
+              fillOpacity: 0.95,
+              strokeColor: '#ffffff',
+              strokeWeight: 2
+            }
+          });
+          bounds.extend(pin.getPosition());
+          pin.addListener('click', function () {
+            const photoId = 'mapPhoto_' + idx + '_' + Date.now();
+            infoWindow.setContent(buildPopupHtml(m, photoId));
+            infoWindow.open(googleMapInstance, pin);
+            setTimeout(function () {
+              hydratePopupPhoto(photoId, m.photoFileId);
+            }, 60);
+          });
+        });
+
+        if (validMarkers.length > 1) {
+          googleMapInstance.fitBounds(bounds);
+        }
+        return { engine: 'GOOGLE_MAPS', count: validMarkers.length };
+      } catch (err) {
+        console.warn('Google Maps fallback to Leaflet:', err);
+      }
+    }
+
+    // 2. Bepul interaktiv Leaflet xaritasi + Google Maps havolalari
+    if (typeof L === 'undefined') {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
+
+    const defaultCenter = validMarkers.length > 0
+      ? [validMarkers[0].latitude, validMarkers[0].longitude]
+      : [41.2995, 69.2401];
+
+    leafletInstance = L.map(container).setView(defaultCenter, validMarkers.length > 0 ? 12 : 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap | IBA Practice Control'
+    }).addTo(leafletInstance);
+
+    const groupLatLngs = [];
+    validMarkers.forEach(function (m, idx) {
+      const isKeldi = m.type === 'KELDI';
+      const circle = L.circleMarker([m.latitude, m.longitude], {
+        radius: 9,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: isKeldi ? '#0e9f6e' : '#e02424',
+        fillOpacity: 0.95
+      }).addTo(leafletInstance);
+
+      const photoId = 'lfPhoto_' + idx + '_' + Date.now();
+      circle.bindPopup(buildPopupHtml(m, photoId), { maxWidth: 280 });
+      circle.on('popupopen', function () {
+        setTimeout(function () {
+          hydratePopupPhoto(photoId, m.photoFileId);
+        }, 40);
+      });
+      groupLatLngs.push([m.latitude, m.longitude]);
+    });
+
+    if (groupLatLngs.length > 1) {
+      leafletInstance.fitBounds(groupLatLngs, { padding: [36, 36] });
+    }
+    setTimeout(function () {
+      if (leafletInstance) leafletInstance.invalidateSize();
+    }, 150);
+
+    return { engine: 'LEAFLET', count: validMarkers.length };
+  }
+
+  return {
+    captureOnDemandGps: captureOnDemandGps,
+    renderMap: renderMap
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Excel (SheetJS .xlsx) import va eksport moduli
+ */
+
+window.IBA_EXCEL = (function () {
+  function requireXlsx() {
+    if (typeof XLSX === 'undefined') {
+      throw new Error('Excel kutubxonasi (SheetJS) yuklanmadi. Internet ulanishini tekshiring.');
+    }
+  }
+
+  /**
+   * Excel (.xlsx, .xls, .csv) fayldan talabalar ro'yxatini o'qish
+   */
+  function parseStudentsFile(file, fallbackGroup) {
+    requireXlsx();
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          if (!rows || rows.length === 0) {
+            throw new Error('Excel fayl bo\'sh.');
+          }
+
+          // Sarlavha satrini aniqlash
+          const firstRowLower = rows[0].map(function (c) { return String(c || '').trim().toLowerCase(); });
+          let fioCol = -1;
+          let groupCol = -1;
+          let startRow = 0;
+
+          firstRowLower.forEach(function (h, idx) {
+            if (fioCol === -1 && (h.indexOf('f.i.o') !== -1 || h === 'fio' || h.indexOf('talaba') !== -1 || h.indexOf('ism') !== -1 || h === 'name' || h.indexOf('фио') !== -1)) {
+              fioCol = idx;
+            }
+            if (groupCol === -1 && (h.indexOf('guruh') !== -1 || h === 'group' || h.indexOf('группа') !== -1)) {
+              groupCol = idx;
+            }
+          });
+
+          if (fioCol !== -1) {
+            startRow = 1;
+          } else {
+            // Sarlavhasiz ro'yxat: 1-ustun F.I.O., 2-ustun (agar bo'lsa) Guruh
+            fioCol = 0;
+            if (rows[0].length > 1 && String(rows[0][1] || '').trim()) {
+              groupCol = 1;
+            }
+          }
+
+          const students = [];
+          for (let r = startRow; r < rows.length; r++) {
+            const row = rows[r];
+            const fio = String(row[fioCol] || '').trim();
+            if (!fio) continue;
+            // Agar tasodifan tartib raqam bo'lsa va 2-ustunda FIO bo'lsa
+            const grp = groupCol !== -1 ? String(row[groupCol] || '').trim() : '';
+            students.push({
+              fio: fio,
+              groupName: grp || fallbackGroup || ''
+            });
+          }
+
+          if (students.length === 0) {
+            throw new Error('Faylda talaba F.I.O. lari topilmadi.');
+          }
+          resolve(students);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = function () {
+        reject(new Error('Faylni o\'qishda xatolik yuz berdi.'));
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  /**
+   * Login va parollarni Excel formatida yuklab olish
+   */
+  function exportCredentialsExcel(credentials, filenamePrefix) {
+    requireXlsx();
+    if (!credentials || credentials.length === 0) {
+      throw new Error('Eksport qilish uchun ma\'lumot yo\'q.');
+    }
+
+    const sheetData = credentials.map(function (c, idx) {
+      return {
+        '№': idx + 1,
+        'F.I.O.': c.fio,
+        'Guruh': c.group,
+        'Login': c.login,
+        'Parol': c.password
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(sheetData);
+    ws['!cols'] = [
+      { wch: 6 },
+      { wch: 34 },
+      { wch: 14 },
+      { wch: 18 },
+      { wch: 16 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Login_Parollar');
+    const dateStr = window.IBA_UTILS.todayIsoDate();
+    XLSX.writeFile(wb, (filenamePrefix || 'IBA_Talabalar_Login_Parol') + '_' + dateStr + '.xlsx');
+  }
+
+  /**
+   * Davomat hisobotini Excel formatida yuklab olish
+   */
+  function exportAttendanceReport(records, targetDate) {
+    requireXlsx();
+    if (!records || records.length === 0) {
+      throw new Error('Yuklab olish uchun davomat yozuvlari topilmadi.');
+    }
+
+    const sheetData = records.map(function (r, idx) {
+      return {
+        '№': idx + 1,
+        'F.I.O.': r.fio,
+        'Guruh': r.group,
+        'Sana': r.date,
+        'Holat': r.type,
+        'Vaqt': r.time,
+        'Davomiyligi': r.durationText || '',
+        'Face ID': r.faceVerified ? 'Tasdiqlangan' : 'Yo\'q',
+        'GPS holati': r.gpsStatus || '',
+        'Latitude': r.latitude || '',
+        'Longitude': r.longitude || '',
+        'Aniqlik (m)': r.gpsAccuracy || '',
+        'Google Maps': r.mapsUrl || ''
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(sheetData);
+    ws['!cols'] = [
+      { wch: 5 }, { wch: 32 }, { wch: 12 }, { wch: 13 }, { wch: 10 },
+      { wch: 11 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 13 },
+      { wch: 13 }, { wch: 12 }, { wch: 44 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Davomat_Hisoboti');
+    XLSX.writeFile(wb, 'IBA_Davomat_Hisoboti_' + (targetDate || window.IBA_UTILS.todayIsoDate()) + '.xlsx');
+  }
+
+  function downloadSampleImportTemplate() {
+    requireXlsx();
+    const sample = [
+      { 'F.I.O.': 'Aliyev Ali Valiyevich', 'Guruh': '101-26' },
+      { 'F.I.O.': 'Karimov Vali Akbarovich', 'Guruh': '101-26' },
+      { 'F.I.O.': 'Toshmatova Madina Rustamovna', 'Guruh': '101-26' }
+    ];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    ws['!cols'] = [{ wch: 32 }, { wch: 14 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Talabalar_Namuna');
+    XLSX.writeFile(wb, 'IBA_Talaba_Import_Namuna.xlsx');
+  }
+
+  return {
+    parseStudentsFile: parseStudentsFile,
+    exportCredentialsExcel: exportCredentialsExcel,
+    exportAttendanceReport: exportAttendanceReport,
+    downloadSampleImportTemplate: downloadSampleImportTemplate
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Talaba shaxsiy kabineti UI moduli
+ */
+
+window.IBA_STUDENT_UI = (function () {
+  const esc = window.IBA_UTILS.esc;
+  const toast = window.IBA_UTILS.toast;
+
+  let currentDashboard = null;
+  let lastResultBanner = null;
+  let isFaceBusy = false;
+
+  async function loadAndRender() {
+    const root = document.getElementById('mainView');
+    root.innerHTML = '<div class="student-container"><div class="card" style="text-align:center;padding:40px;">Ma\'lumotlar yuklanmoqda...</div></div>';
+    try {
+      const data = await window.IBA_API.call('studentDashboard');
+      currentDashboard = data;
+      render(data);
+    } catch (err) {
+      root.innerHTML = `<div class="student-container"><div class="card" style="color:var(--ketdi);">${esc(err.message)}</div></div>`;
+    }
+  }
+
+  function render(data) {
+    const root = document.getElementById('mainView');
+    const st = data.student;
+    const sum = data.todaySummary;
+    const next = data.nextAction;
+    const pub = data.publicSettings || {};
+
+    const initials = st.fio.split(' ').slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase();
+
+    let statusBadge = '<span class="badge badge-muted">⏳ Hali kelmagan</span>';
+    if (sum.statusCode === 'IN_PRACTICE') {
+      statusBadge = '<span class="badge badge-keldi">🟢 Amaliyotda (KELDI)</span>';
+    } else if (sum.statusCode === 'COMPLETED') {
+      statusBadge = '<span class="badge badge-ketdi">🔴 Amaliyotdan ketgan (KETDI)</span>';
+    }
+
+    let actionBlockHtml = '';
+    if (!st.hasConsent) {
+      actionBlockHtml = `
+        <div class="face-cta-card" style="border-color:var(--blue-accent);background:var(--blue-soft);">
+          <h3 style="margin:0 0 8px;color:var(--navy-900);">📋 Biometrik va GPS ma'lumotlariga rozilik</h3>
+          <p style="font-size:14px;color:var(--text-muted);max-width:560px;margin:0 auto 16px;">
+            IBA PRACTICE CONTROL tizimida amaliyot davomatini Face ID orqali tasdiqlash uchun yuz biometrik shabloni,
+            tasdiqlash rasmi va (agar administrator yoqqan bo‘lsa) faqat tekshiruv vaqtidagi GPS koordinatalaringiz qayta ishlanadi.
+          </p>
+          <button class="btn btn-accent btn-lg" id="btnAcceptConsent">✅ Shartlarga roziman va davom etaman</button>
+        </div>
+      `;
+    } else if (!st.hasFaceTemplate) {
+      actionBlockHtml = `
+        <div class="face-cta-card" style="border-color:var(--warn);background:var(--warn-soft);">
+          <h3 style="margin:0 0 8px;color:var(--navy-900);">📸 Birinchi marta Face ID ro‘yxatdan o‘tish</h3>
+          <p style="font-size:14px;color:var(--text-muted);max-width:540px;margin:0 auto 16px;">
+            Siz hali yuzingizni tizimga ro‘yxatdan o‘tkazmagansiz. Kamerani yoqib, yuzingizni to‘g‘ri, chap va o‘ng burchaklardan tasdiqlang.
+          </p>
+          <button class="btn btn-primary big-face-btn" id="btnRegisterMyFace">
+            📷 Yuzni ro‘yxatdan o‘tkazish (Face ID)
+          </button>
+        </div>
+      `;
+    } else if (next.canCheckIn) {
+      const isKeldi = next.nextType === 'KELDI';
+      actionBlockHtml = `
+        <div class="face-cta-card">
+          <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">
+            KEYINGI DAVOMAT BOSQICHI
+          </div>
+          <h2 style="margin:0 0 14px;color:var(--navy-900);">
+            ${isKeldi ? 'Amaliyotga kelishni tasdiqlang' : 'Amaliyotdan ketishni tasdiqlang'}
+          </h2>
+          <button class="btn ${isKeldi ? 'btn-keldi' : 'btn-ketdi'} big-face-btn" id="btnSubmitFaceAttendance">
+            ${isKeldi ? '🟢 FACE ID — KELDI' : '🔴 FACE ID — KETDI'}
+          </button>
+          <div style="margin-top:12px;font-size:12.5px;color:var(--text-muted);">
+            ${pub.gpsEnabled ? '📍 GPS nazorati faol (faqat tasdiqlash vaqtida olinadi)' : '📍 GPS nazorati o‘chirilgan (GPSsiz tasdiqlanadi)'}
+            ${pub.livenessEnabled ? ' • 🛡 Jonli yuz (Liveness) himoyasi faol' : ''}
+          </div>
+        </div>
+      `;
+    } else {
+      actionBlockHtml = `
+        <div class="face-cta-card" style="background:#f8fafc;">
+          <div style="font-size:32px;margin-bottom:6px;">✅</div>
+          <h3 style="margin:0 0 6px;color:var(--navy-900);">Bugungi amaliyot yakunlangan</h3>
+          <p style="font-size:13.5px;color:var(--text-muted);margin:0;">
+            ${esc(next.reason)}
+          </p>
+        </div>
+      `;
+    }
+
+    let resultHtml = '';
+    if (lastResultBanner) {
+      const r = lastResultBanner;
+      const isKeldi = r.type === 'KELDI';
+      resultHtml = `
+        <div class="result-banner ${isKeldi ? 'keldi' : 'ketdi'}" id="studentResultBanner">
+          <div class="result-icon-circle">${isKeldi ? '✓' : '✕'}</div>
+          <h2 style="margin:0;font-size:26px;font-weight:900;">
+            ${isKeldi ? 'YASHIL BELGI — KELDI' : 'QIZIL BELGI — KETDI'}
+          </h2>
+          <div style="margin-top:6px;font-size:16px;font-weight:700;">${esc(r.fio)} (${esc(r.group)})</div>
+          <div style="margin-top:4px;font-size:14px;opacity:0.95;">
+            📅 ${esc(r.date)} • 🕒 Vaqt: <b>${esc(r.time)}</b>
+            ${r.durationText ? (' • ⏱ Davomiyligi: <b>' + esc(r.durationText) + '</b>') : ''}
+          </div>
+          <div style="margin-top:6px;font-size:13px;opacity:0.9;">
+            ${r.latitude ? ('📍 GPS: ' + esc(r.latitude) + ', ' + esc(r.longitude) + ' • ') : ('📍 GPS: ' + esc(r.gpsStatus) + ' • ')}
+            ${r.telegramSent ? '📨 Telegramga yuborildi' : '✅ Serverda saqlandi (Telegram yuborilmadi)'}
+          </div>
+          ${r.previewDataUrl ? `<img class="result-photo-preview" src="${r.previewDataUrl}" alt="Tasdiqlangan rasm">` : ''}
+        </div>
+      `;
+    }
+
+    const historyRows = (data.history || []).map(function (h) {
+      const isKeldi = h.type === 'KELDI';
+      return `
+        <tr>
+          <td>${esc(h.date)}</td>
+          <td><span class="badge ${isKeldi ? 'badge-keldi' : 'badge-ketdi'}">${esc(h.type)}</span></td>
+          <td><b>${esc(h.time)}</b></td>
+          <td>${esc(h.durationText || '—')}</td>
+          <td>
+            ${h.mapsUrl
+              ? `<a href="${esc(h.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">🗺 Xarita</a>`
+              : `<span class="badge badge-muted">${esc(h.gpsStatus || 'Yo\'q')}</span>`}
+          </td>
+          <td>
+            ${h.photoFileId
+              ? `<button type="button" class="btn btn-outline btn-sm btn-view-photo" data-file-id="${esc(h.photoFileId)}">📷 Ko‘rish</button>`
+              : '—'}
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="student-container">
+        ${resultHtml}
+
+        <div class="student-hero">
+          <div class="student-avatar" id="studentHeroAvatar">${esc(initials)}</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:12px;color:#cbd5e1;font-weight:600;">TALABA SHAXSIY KABINETI</div>
+            <h2 style="margin:4px 0 6px;font-size:21px;">${esc(st.fio)}</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <span class="badge badge-navy">👥 Guruh: ${esc(st.group)}</span>
+              <span class="badge badge-navy">🔑 Login: ${esc(st.login)}</span>
+              ${statusBadge}
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Bugungi sana</div>
+            <div class="stat-value" style="font-size:20px;">${esc(data.todayDate)}</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Amaliyotga kelgan vaqti</div>
+            <div class="stat-value" style="font-size:22px;">${esc(sum.keldiTime || '—')}</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">Amaliyotdan ketgan vaqti</div>
+            <div class="stat-value" style="font-size:22px;">${esc(sum.ketdiTime || '—')}</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Jami amaliyot davomiyligi</div>
+            <div class="stat-value" style="font-size:19px;">${esc(sum.totalDurationText || '0 daqiqa')}</div>
+          </div>
+        </div>
+
+        ${actionBlockHtml}
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📅 Oldingi davomatlar tarixi</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRefreshStudent">🔄 Yangilash</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sana</th>
+                  <th>Holat</th>
+                  <th>Vaqt</th>
+                  <th>Davomiyligi</th>
+                  <th>GPS / Xarita</th>
+                  <th>Rasm</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${historyRows || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">Hozircha davomat yozuvlari yo‘q.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Talaba profil rasmini maxfiy Drive API dan yuklash
+    if (st.refPhotoId) {
+      window.IBA_API.fetchSecurePhoto(st.refPhotoId).then(function (url) {
+        const av = document.getElementById('studentHeroAvatar');
+        if (av && url) av.innerHTML = '<img src="' + url + '" alt="Talaba">';
+      }).catch(function () {});
+    }
+
+    // Eventlar
+    const btnConsent = document.getElementById('btnAcceptConsent');
+    if (btnConsent) {
+      btnConsent.onclick = handleAcceptConsent;
+    }
+
+    const btnRegFace = document.getElementById('btnRegisterMyFace');
+    if (btnRegFace) {
+      btnRegFace.onclick = handleRegisterMyFace;
+    }
+
+    const btnAttend = document.getElementById('btnSubmitFaceAttendance');
+    if (btnAttend) {
+      btnAttend.onclick = handleSubmitFaceAttendance;
+    }
+
+    const btnRefresh = document.getElementById('btnRefreshStudent');
+    if (btnRefresh) {
+      btnRefresh.onclick = loadAndRender;
+    }
+
+    root.querySelectorAll('.btn-view-photo').forEach(function (btn) {
+      btn.onclick = function () {
+        openPhotoPreviewModal(btn.getAttribute('data-file-id'));
+      };
+    });
+
+    // Talaba kabineti ochilganda Face ID modellarini orqa fonda oldindan yuklab olish
+    if (window.IBA_FACE && typeof window.IBA_FACE.ensureModelsLoaded === 'function') {
+      window.IBA_FACE.ensureModelsLoaded().catch(function () {});
+    }
+  }
+
+  async function handleAcceptConsent() {
+    const btn = document.getElementById('btnAcceptConsent');
+    btn.disabled = true;
+    btn.textContent = 'Saqlanmoqda...';
+    try {
+      await window.IBA_API.call('saveConsent', { accepted: true });
+      toast('Rozilik muvaffaqiyatli saqlandi.', 'success');
+      await loadAndRender();
+    } catch (err) {
+      toast(err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = '✅ Shartlarga roziman va davom etaman';
+    }
+  }
+
+  async function handleRegisterMyFace() {
+    if (isFaceBusy) return;
+    isFaceBusy = true;
+    const btn = document.getElementById('btnRegisterMyFace');
+    if (btn) btn.disabled = true;
+    try {
+      const regData = await window.IBA_FACE.runRegistration(currentDashboard.student.fio);
+      toast('Biometrik shablon serverga yuklanmoqda...', 'info');
+      await window.IBA_API.call('registerFace', regData);
+      toast('Yuzingiz muvaffaqiyatli ro‘yxatdan o‘tkazildi!', 'success');
+      await loadAndRender();
+    } catch (err) {
+      toast(err.message, 'error');
+      if (btn) btn.disabled = false;
+    } finally {
+      isFaceBusy = false;
+    }
+  }
+
+  async function handleSubmitFaceAttendance() {
+    if (isFaceBusy) return;
+    isFaceBusy = true;
+    const pub = currentDashboard.publicSettings || {};
+    const nextType = currentDashboard.nextAction.nextType;
+    const btn = document.getElementById('btnSubmitFaceAttendance');
+    if (btn) btn.disabled = true;
+
+    const clientRequestId = 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+
+    try {
+      // 1. Face ID + Liveness tekshiruvi
+      const scanRes = await window.IBA_FACE.runAttendanceScan({
+        livenessEnabled: pub.livenessEnabled !== false,
+        nextType: nextType
+      });
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = pub.gpsEnabled ? '📍 GPS va server tasdiqlanmoqda...' : '⏳ Server tasdiqlamoqda...';
+      }
+
+      // 2. GPS faqat tekshiruv vaqtida olinadi (agar yoqilgan bo'lsa)
+      const gpsRes = await window.IBA_GPS_MAP.captureOnDemandGps(Boolean(pub.gpsEnabled));
+      if (pub.gpsEnabled && gpsRes.gpsStatus === 'DENIED') {
+        toast('Diqqat: GPS ruxsati berilmadi. Holat serverda qayd etiladi.', 'warn');
+      }
+
+      // 3. Serverga yuborish
+      const res = await window.IBA_API.call('submitAttendance', {
+        clientRequestId: clientRequestId,
+        descriptor: scanRes.descriptor,
+        photoBase64: scanRes.photoBase64,
+        liveness: scanRes.liveness,
+        gps: gpsRes.gps,
+        gpsStatus: gpsRes.gpsStatus
+      });
+
+      lastResultBanner = Object.assign({}, res.record, {
+        previewDataUrl: scanRes.photoBase64
+      });
+
+      toast(
+        res.record.type === 'KELDI'
+          ? '🟢 KELDI muvaffaqiyatli qayd etildi!'
+          : '🔴 KETDI muvaffaqiyatli qayd etildi!',
+        'success'
+      );
+      await loadAndRender();
+    } catch (err) {
+      toast(err.message, 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = nextType === 'KELDI' ? '🟢 FACE ID — KELDI' : '🔴 FACE ID — KETDI';
+      }
+    } finally {
+      isFaceBusy = false;
+    }
+  }
+
+  async function openPhotoPreviewModal(fileId) {
+    if (!fileId) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-backdrop';
+    wrap.innerHTML = `
+      <div class="modal-box" style="max-width:440px;text-align:center;">
+        <div class="modal-header">
+          <h3 style="margin:0;">📷 Tasdiqlangan Face ID rasmi</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="closePhotoPreview">✕ Yopish</button>
+        </div>
+        <div id="photoPreviewBody" style="padding:20px;color:var(--text-muted);">Yuklanmoqda...</div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    wrap.querySelector('#closePhotoPreview').onclick = function () {
+      wrap.remove();
+    };
+    try {
+      const dataUrl = await window.IBA_API.fetchSecurePhoto(fileId);
+      const body = wrap.querySelector('#photoPreviewBody');
+      if (dataUrl) {
+        body.style.padding = '0';
+        body.innerHTML = `<img src="${dataUrl}" alt="Face ID" style="width:100%;border-radius:12px;display:block;">`;
+      } else {
+        body.textContent = 'Rasm topilmadi.';
+      }
+    } catch (err) {
+      wrap.querySelector('#photoPreviewBody').textContent = err.message;
+    }
+  }
+
+  return {
+    loadAndRender: loadAndRender,
+    openPhotoPreviewModal: openPhotoPreviewModal
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Admin Panel UI moduli
+ */
+
+window.IBA_ADMIN_UI = (function () {
+  const esc = window.IBA_UTILS.esc;
+  const toast = window.IBA_UTILS.toast;
+
+  let activeTab = 'dashboard';
+  let lastDashboardData = null;
+  let lastCreatedCredentials = [];
+  let dashFilters = {
+    date: window.IBA_UTILS.todayIsoDate(),
+    group: '',
+    search: '',
+    type: '',
+    gpsFilter: 'ALL'
+  };
+  let studentFilters = {
+    group: '',
+    status: '',
+    search: ''
+  };
+
+  function renderShell() {
+    const root = document.getElementById('mainView');
+    const tabs = [
+      { id: 'dashboard', icon: '📊', label: 'Dashboard & Davomat' },
+      { id: 'students', icon: '🎓', label: 'Talabalar & Excel' },
+      { id: 'groups', icon: '👥', label: 'Guruhlar' },
+      { id: 'map', icon: '🗺', label: 'Xarita (GPS)' },
+      { id: 'settings', icon: '⚙️', label: 'Sozlamalar' },
+      { id: 'audit', icon: '🛡', label: 'Audit Jurnali' }
+    ];
+
+    const navHtml = tabs.map(function (t) {
+      return `<button type="button" class="nav-tab ${activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.icon} ${esc(t.label)}</button>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="admin-layout">
+        <aside class="admin-sidebar">${navHtml}</aside>
+        <section class="main-content" id="adminTabBody">
+          <div class="card" style="text-align:center;padding:40px;">Yuklanmoqda...</div>
+        </section>
+      </div>
+    `;
+
+    root.querySelectorAll('.nav-tab').forEach(function (btn) {
+      btn.onclick = function () {
+        activeTab = btn.getAttribute('data-tab');
+        renderShell();
+        loadActiveTab();
+      };
+    });
+  }
+
+  async function loadAndRender() {
+    renderShell();
+    await loadActiveTab();
+  }
+
+  async function loadActiveTab() {
+    if (activeTab === 'dashboard') await loadDashboardTab();
+    else if (activeTab === 'students') await loadStudentsTab();
+    else if (activeTab === 'groups') await loadGroupsTab();
+    else if (activeTab === 'map') await loadMapTab();
+    else if (activeTab === 'settings') await loadSettingsTab();
+    else if (activeTab === 'audit') await loadAuditTab();
+  }
+
+  /* ==================== 1. DASHBOARD TAB ==================== */
+
+  async function loadDashboardTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const data = await window.IBA_API.call('adminDashboard', dashFilters);
+      lastDashboardData = data;
+      const st = data.stats;
+
+      const groupOptions = (data.groups || []).map(function (g) {
+        return `<option value="${esc(g)}" ${dashFilters.group === g ? 'selected' : ''}>${esc(g)}</option>`;
+      }).join('');
+
+      const groupBarsHtml = (data.groupStats || []).map(function (gs) {
+        const pctArr = gs.total > 0 ? Math.round((gs.arrived / gs.total) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div style="font-weight:700;color:var(--navy-900);">${esc(gs.group)}</div>
+            <div class="bar-track" title="Kelganlar: ${gs.arrived}/${gs.total}">
+              <div class="bar-fill-keldi" style="width:${pctArr}%"></div>
+            </div>
+            <div style="text-align:right;font-size:12px;color:var(--text-muted);">${gs.arrived}/${gs.total} (${pctArr}%)</div>
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--text-muted);font-size:13px;">Guruhlar bo‘yicha ma\'lumot yo‘q.</div>';
+
+      // Soatlik grafik
+      const hoursSet = {};
+      Object.keys(data.hourlyStats.keldi || {}).forEach(function (h) { hoursSet[h] = true; });
+      Object.keys(data.hourlyStats.ketdi || {}).forEach(function (h) { hoursSet[h] = true; });
+      const hours = Object.keys(hoursSet).sort();
+      let maxHourVal = 1;
+      hours.forEach(function (h) {
+        maxHourVal = Math.max(maxHourVal, (data.hourlyStats.keldi[h] || 0) + (data.hourlyStats.ketdi[h] || 0));
+      });
+      const hourlyBarsHtml = hours.map(function (h) {
+        const k1 = data.hourlyStats.keldi[h] || 0;
+        const k2 = data.hourlyStats.ketdi[h] || 0;
+        const w1 = Math.round((k1 / maxHourVal) * 100);
+        const w2 = Math.round((k2 / maxHourVal) * 100);
+        return `
+          <div class="bar-row">
+            <div style="font-weight:600;">${esc(h)}:00</div>
+            <div class="bar-track">
+              <div class="bar-fill-keldi" style="width:${w1}%"></div>
+              <div class="bar-fill-ketdi" style="width:${w2}%"></div>
+            </div>
+            <div style="text-align:right;font-size:12px;">🟢${k1} / 🔴${k2}</div>
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--text-muted);font-size:13px;">Ushbu sanada davomat faolligi yo‘q.</div>';
+
+      const rowsHtml = (data.records || []).map(function (r) {
+        const isKeldi = r.type === 'KELDI';
+        let gpsCell = `<span class="badge badge-muted">${esc(r.gpsStatus)}</span>`;
+        if (r.gpsStatus === 'DENIED') {
+          gpsCell = '<span class="badge badge-warn">⚠️ Ruxsat berilmadi</span>';
+        } else if (r.hasGps) {
+          gpsCell = `<a href="${esc(r.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">📍 ${esc(r.latitude)}, ${esc(r.longitude)}</a>`;
+        }
+        return `
+          <tr>
+            <td><b>${esc(r.fio)}</b></td>
+            <td><span class="badge badge-navy">${esc(r.group)}</span></td>
+            <td><span class="badge ${isKeldi ? 'badge-keldi' : 'badge-ketdi'}">${esc(r.type)}</span></td>
+            <td><b>${esc(r.time)}</b></td>
+            <td>${esc(r.durationText || '—')}</td>
+            <td>${gpsCell}</td>
+            <td>${r.gpsAccuracy ? ('±' + esc(r.gpsAccuracy) + ' m') : '—'}</td>
+            <td>
+              ${r.telegramSent
+                ? '<span class="badge badge-keldi">✅ Yuborilgan</span>'
+                : `<button type="button" class="btn btn-outline btn-sm btn-resend-tg" data-id="${esc(r.id)}" title="${esc(r.telegramError || 'Yuborilmagan')}">📨 Qayta yuborish</button>`}
+            </td>
+            <td>
+              ${r.photoFileId
+                ? `<button type="button" class="btn btn-outline btn-sm btn-dash-photo" data-file-id="${esc(r.photoFileId)}">📷 Ko‘rish</button>`
+                : '—'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Jami faol talabalar</div>
+            <div class="stat-value">${st.totalStudents}</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Bugun kelganlar</div>
+            <div class="stat-value">${st.arrivedToday}</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-label">Hali kelmaganlar</div>
+            <div class="stat-value">${st.notArrivedToday}</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">Ketganlar (KETDI)</div>
+            <div class="stat-value">${st.checkedOutToday}</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Hozir amaliyotda</div>
+            <div class="stat-value">${st.currentlyInPractice}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">GPS bilan qayd etilgan</div>
+            <div class="stat-value">${st.withGpsCount}</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">👥 Guruhlar bo‘yicha kelish (%)</h3></div>
+            <div class="bar-chart">${groupBarsHtml}</div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">🕒 Soatlik faollik (🟢 KELDI / 🔴 KETDI)</h3></div>
+            <div class="bar-chart">${hourlyBarsHtml}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📋 Davomat tarixi (${esc(data.targetDate)})</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnDashRefresh">🔄 Yangilash</button>
+              <button type="button" class="btn btn-keldi btn-sm" id="btnExportAttendanceExcel">📥 Excel hisobot</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input type="date" class="input" id="fDashDate" value="${esc(dashFilters.date)}">
+            <select class="select" id="fDashGroup">
+              <option value="">Barcha guruhlar</option>
+              ${groupOptions}
+            </select>
+            <input type="text" class="input" id="fDashSearch" placeholder="F.I.O. bo'yicha qidirish..." value="${esc(dashFilters.search)}">
+            <select class="select" id="fDashType">
+              <option value="">KELDI va KETDI</option>
+              <option value="KELDI" ${dashFilters.type === 'KELDI' ? 'selected' : ''}>Faqat KELDI</option>
+              <option value="KETDI" ${dashFilters.type === 'KETDI' ? 'selected' : ''}>Faqat KETDI</option>
+            </select>
+            <select class="select" id="fDashGps">
+              <option value="ALL" ${dashFilters.gpsFilter === 'ALL' ? 'selected' : ''}>GPS: Barchasi</option>
+              <option value="WITH_GPS" ${dashFilters.gpsFilter === 'WITH_GPS' ? 'selected' : ''}>GPS mavjud</option>
+              <option value="WITHOUT_GPS" ${dashFilters.gpsFilter === 'WITHOUT_GPS' ? 'selected' : ''}>GPS mavjud emas</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>F.I.O.</th>
+                  <th>Guruh</th>
+                  <th>Holat</th>
+                  <th>Vaqt</th>
+                  <th>Davomiyligi</th>
+                  <th>GPS / Google Maps</th>
+                  <th>Aniqlik</th>
+                  <th>Telegram</th>
+                  <th>Rasm</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:26px;">Tanlangan filtrlar bo‘yicha yozuvlar topilmadi.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const applyFilters = function () {
+        dashFilters.date = document.getElementById('fDashDate').value || window.IBA_UTILS.todayIsoDate();
+        dashFilters.group = document.getElementById('fDashGroup').value;
+        dashFilters.search = document.getElementById('fDashSearch').value;
+        dashFilters.type = document.getElementById('fDashType').value;
+        dashFilters.gpsFilter = document.getElementById('fDashGps').value;
+        loadDashboardTab();
+      };
+
+      document.getElementById('fDashDate').onchange = applyFilters;
+      document.getElementById('fDashGroup').onchange = applyFilters;
+      document.getElementById('fDashType').onchange = applyFilters;
+      document.getElementById('fDashGps').onchange = applyFilters;
+      document.getElementById('fDashSearch').onkeydown = function (e) {
+        if (e.key === 'Enter') applyFilters();
+      };
+      document.getElementById('btnDashRefresh').onclick = applyFilters;
+
+      document.getElementById('btnExportAttendanceExcel').onclick = function () {
+        try {
+          window.IBA_EXCEL.exportAttendanceReport(data.records, data.targetDate);
+          toast('Excel hisobot yuklab olindi.', 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      body.querySelectorAll('.btn-dash-photo').forEach(function (btn) {
+        btn.onclick = function () {
+          window.IBA_STUDENT_UI.openPhotoPreviewModal(btn.getAttribute('data-file-id'));
+        };
+      });
+
+      body.querySelectorAll('.btn-resend-tg').forEach(function (btn) {
+        btn.onclick = async function () {
+          const recId = btn.getAttribute('data-id');
+          btn.disabled = true;
+          btn.textContent = 'Yuborilmoqda...';
+          try {
+            const res = await window.IBA_API.call('resendTelegram', { recordId: recId });
+            toast(res.message, 'success');
+            await loadDashboardTab();
+          } catch (err) {
+            toast(err.message, 'error');
+            btn.disabled = false;
+            btn.textContent = '📨 Qayta yuborish';
+          }
+        };
+      });
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 2. STUDENTS & EXCEL TAB ==================== */
+
+  async function loadStudentsTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const results = await Promise.all([
+        window.IBA_API.call('listStudents', studentFilters),
+        window.IBA_API.call('listGroups')
+      ]);
+      const students = results[0] || [];
+      const groups = results[1] || [];
+
+      const groupOptions = groups.map(function (g) {
+        return `<option value="${esc(g.groupName)}" ${studentFilters.group === g.groupName ? 'selected' : ''}>${esc(g.groupName)} (${g.studentCount})</option>`;
+      }).join('');
+
+      const credBannerHtml = lastCreatedCredentials.length > 0 ? `
+        <div class="card" style="border:2px solid var(--keldi);background:var(--keldi-soft);">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" style="color:var(--keldi-dark);">✅ ${lastCreatedCredentials.length} ta talaba yaratildi — Login va Parollar</h3>
+              <div style="font-size:12.5px;color:#065f46;">Xavfsizlik uchun parollar bazada faqat xesh ko‘rinishida saqlanadi. Hozir Excelga yuklab oling!</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-keldi btn-sm" id="btnDownloadCredsXlsx">📥 Excelga yuklab olish</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnHideCreds">Yopish</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:220px;overflow-y:auto;background:#fff;">
+            <table>
+              <thead><tr><th>№</th><th>F.I.O.</th><th>Guruh</th><th>Login</th><th>Parol</th></tr></thead>
+              <tbody>
+                ${lastCreatedCredentials.map(function (c, i) {
+                  return `<tr><td>${i + 1}</td><td>${esc(c.fio)}</td><td>${esc(c.group)}</td><td><code>${esc(c.login)}</code></td><td><code><b>${esc(c.password)}</b></code></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      const rowsHtml = students.map(function (s) {
+        const isBlocked = s.status === 'BLOCKED';
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${esc(s.fio)}</div>
+              <div style="font-size:12px;color:var(--text-muted);">Login: <code>${esc(s.login)}</code></div>
+            </td>
+            <td><span class="badge badge-navy">${esc(s.group)}</span></td>
+            <td>
+              ${s.hasFaceTemplate
+                ? `<span class="badge badge-keldi">✅ Ro'yxatda (${s.faceVectorCount})</span>`
+                : `<span class="badge badge-warn">⚠️ Ro'yxatdan o'tmagan</span>`}
+            </td>
+            <td>
+              ${isBlocked
+                ? '<span class="badge badge-ketdi">🔒 Bloklangan</span>'
+                : '<span class="badge badge-keldi">Faol</span>'}
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent btn-sm btn-st-act" data-act="REG_FACE" data-id="${esc(s.id)}" data-fio="${esc(s.fio)}">📸 Yuz</button>
+                <button type="button" class="btn btn-outline btn-sm btn-st-act" data-act="EDIT" data-id="${esc(s.id)}" data-fio="${esc(s.fio)}" data-grp="${esc(s.group)}">✏️</button>
+                <button type="button" class="btn btn-outline btn-sm btn-st-act" data-act="RESET_PASSWORD" data-id="${esc(s.id)}" title="Parolni yangilash">🔑</button>
+                <button type="button" class="btn btn-outline btn-sm btn-st-act" data-act="${isBlocked ? 'UNBLOCK' : 'BLOCK'}" data-id="${esc(s.id)}" title="${isBlocked ? 'Faollashtirish' : 'Bloklash'}">${isBlocked ? '🔓' : '🔒'}</button>
+                <button type="button" class="btn btn-outline btn-sm btn-st-act" data-act="APPROVE_REENTRY" data-id="${esc(s.id)}" title="Bugun qayta KELDI ruxsati">🔁</button>
+                ${s.hasFaceTemplate ? `<button type="button" class="btn btn-outline btn-sm btn-st-act" data-act="RESET_FACE" data-id="${esc(s.id)}" title="Yuz shablonini tozalash">🧹</button>` : ''}
+                <button type="button" class="btn btn-danger-outline btn-sm btn-st-act" data-act="DELETE" data-id="${esc(s.id)}" data-fio="${esc(s.fio)}" title="O'chirish">🗑</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        ${credBannerHtml}
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">➕ Talabalarni avtomatik ro‘yxatga olish</h3></div>
+            <div class="form-group">
+              <label>Guruh nomi (masalan: 101-26)</label>
+              <input type="text" class="input" id="batchGroupInput" placeholder="101-26" list="existingGroupsDatalist">
+              <datalist id="existingGroupsDatalist">
+                ${groups.map(g => `<option value="${esc(g.groupName)}">`).join('')}
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label>Talaba F.I.O. (har bir qatorga bitta talaba)</label>
+              <textarea class="textarea" id="batchFioTextarea" placeholder="Aliyev Ali Valiyevich&#10;Karimov Vali Akbarovich"></textarea>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnRegisterBatchText">⚡ Avtomatik login/parol yaratish</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📥 Excel orqali ko‘p talaba import qilish (100+)</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="btnDownloadSampleXlsx">📄 Namuna Excel</button>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+              Excel faylda <b>F.I.O.</b> va ixtiyoriy <b>Guruh</b> ustunlari bo‘lishi mumkin. Agar faylda Guruh ustuni bo‘lmasa, quyidagi guruh qo‘llanadi.
+            </p>
+            <div class="form-group">
+              <label>Standart guruh (agar Excelda ko‘rsatilmagan bo‘lsa)</label>
+              <input type="text" class="input" id="excelFallbackGroup" placeholder="101-26" list="existingGroupsDatalist">
+            </div>
+            <div class="form-group">
+              <label>Excel faylni tanlang (.xlsx, .xls, .csv)</label>
+              <input type="file" class="input" id="excelFileInput" accept=".xlsx,.xls,.csv">
+            </div>
+            <button type="button" class="btn btn-accent" id="btnImportExcelSubmit">📤 Exceldan import qilish</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🎓 Ro‘yxatdagi talabalar (${students.length})</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRefreshStudents">🔄 Yangilash</button>
+          </div>
+          <div class="filter-bar">
+            <select class="select" id="fStGroup">
+              <option value="">Barcha guruhlar</option>
+              ${groupOptions}
+            </select>
+            <select class="select" id="fStStatus">
+              <option value="">Barcha holatlar</option>
+              <option value="ACTIVE" ${studentFilters.status === 'ACTIVE' ? 'selected' : ''}>Faol</option>
+              <option value="BLOCKED" ${studentFilters.status === 'BLOCKED' ? 'selected' : ''}>Bloklangan</option>
+            </select>
+            <input type="text" class="input" id="fStSearch" placeholder="F.I.O. yoki login qidirish..." value="${esc(studentFilters.search)}">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>F.I.O. / Login</th>
+                  <th>Guruh</th>
+                  <th>Face ID</th>
+                  <th>Holat</th>
+                  <th>Amallar</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Talabalar topilmadi.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      if (lastCreatedCredentials.length > 0) {
+        document.getElementById('btnDownloadCredsXlsx').onclick = function () {
+          window.IBA_EXCEL.exportCredentialsExcel(lastCreatedCredentials, 'IBA_Login_Parollar');
+        };
+        document.getElementById('btnHideCreds').onclick = function () {
+          lastCreatedCredentials = [];
+          loadStudentsTab();
+        };
+      }
+
+      document.getElementById('btnDownloadSampleXlsx').onclick = function () {
+        window.IBA_EXCEL.downloadSampleImportTemplate();
+      };
+
+      document.getElementById('btnRegisterBatchText').onclick = async function () {
+        const gName = document.getElementById('batchGroupInput').value.trim();
+        const lines = document.getElementById('batchFioTextarea').value
+          .split(/\r?\n/)
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean);
+        if (!gName) return toast('Guruh nomini kiriting (masalan: 101-26).', 'error');
+        if (lines.length === 0) return toast('Kamida bitta talaba F.I.O. kiriting.', 'error');
+
+        const btn = document.getElementById('btnRegisterBatchText');
+        btn.disabled = true;
+        btn.textContent = 'Yaratilmoqda...';
+        try {
+          const res = await window.IBA_API.call('registerStudents', {
+            groupName: gName,
+            students: lines.map(function (fio) { return { fio: fio, groupName: gName }; })
+          });
+          lastCreatedCredentials = res.credentials || [];
+          toast(res.count + ' ta talaba muvaffaqiyatli yaratildi!', 'success');
+          await loadStudentsTab();
+        } catch (err) {
+          toast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = '⚡ Avtomatik login/parol yaratish';
+        }
+      };
+
+      document.getElementById('btnImportExcelSubmit').onclick = async function () {
+        const fileInput = document.getElementById('excelFileInput');
+        const fallbackGroup = document.getElementById('excelFallbackGroup').value.trim();
+        if (!fileInput.files || !fileInput.files[0]) {
+          return toast('Excel faylni tanlang.', 'error');
+        }
+        const btn = document.getElementById('btnImportExcelSubmit');
+        btn.disabled = true;
+        btn.textContent = 'Import qilinmoqda...';
+        try {
+          const parsed = await window.IBA_EXCEL.parseStudentsFile(fileInput.files[0], fallbackGroup);
+          const res = await window.IBA_API.call('registerStudents', {
+            groupName: fallbackGroup,
+            students: parsed
+          });
+          lastCreatedCredentials = res.credentials || [];
+          toast(res.count + ' ta talaba Exceldan import qilindi!', 'success');
+          await loadStudentsTab();
+        } catch (err) {
+          toast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = '📤 Exceldan import qilish';
+        }
+      };
+
+      const applyStudentFilters = function () {
+        studentFilters.group = document.getElementById('fStGroup').value;
+        studentFilters.status = document.getElementById('fStStatus').value;
+        studentFilters.search = document.getElementById('fStSearch').value;
+        loadStudentsTab();
+      };
+      document.getElementById('fStGroup').onchange = applyStudentFilters;
+      document.getElementById('fStStatus').onchange = applyStudentFilters;
+      document.getElementById('fStSearch').onkeydown = function (e) { if (e.key === 'Enter') applyStudentFilters(); };
+      document.getElementById('btnRefreshStudents').onclick = applyStudentFilters;
+
+      body.querySelectorAll('.btn-st-act').forEach(function (btn) {
+        btn.onclick = function () {
+          handleStudentRowAction(btn);
+        };
+      });
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function handleStudentRowAction(btn) {
+    const act = btn.getAttribute('data-act');
+    const id = btn.getAttribute('data-id');
+    const fio = btn.getAttribute('data-fio') || '';
+    const grp = btn.getAttribute('data-grp') || '';
+
+    try {
+      if (act === 'REG_FACE') {
+        const regData = await window.IBA_FACE.runRegistration(fio);
+        await window.IBA_API.call('registerFace', Object.assign({ studentId: id }, regData));
+        toast(fio + ' — Face ID shabloni saqlandi!', 'success');
+        await loadStudentsTab();
+      } else if (act === 'EDIT') {
+        const newFio = prompt('Talaba F.I.O.:', fio);
+        if (newFio === null) return;
+        const newGrp = prompt('Guruh nomi:', grp);
+        if (newGrp === null) return;
+        await window.IBA_API.call('updateStudent', {
+          studentId: id, actionType: 'EDIT', fio: newFio.trim(), group: newGrp.trim()
+        });
+        toast('Talaba ma\'lumotlari yangilandi.', 'success');
+        await loadStudentsTab();
+      } else if (act === 'DELETE') {
+        if (!confirm('"' + fio + '" talabasini o‘chirishni tasdiqlaysizmi?')) return;
+        await window.IBA_API.call('updateStudent', { studentId: id, actionType: 'DELETE' });
+        toast('Talaba o‘chirildi.', 'success');
+        await loadStudentsTab();
+      } else if (act === 'RESET_PASSWORD') {
+        if (!confirm('Ushbu talaba uchun yangi tasodifiy parol yaratilsinmi?')) return;
+        const res = await window.IBA_API.call('updateStudent', { studentId: id, actionType: 'RESET_PASSWORD' });
+        lastCreatedCredentials = [{
+          id: id, fio: res.fio, group: res.group, login: res.login, password: res.newPassword
+        }];
+        toast('Yangi parol yaratildi! Jadval tepasida ko‘rsatildi.', 'success');
+        await loadStudentsTab();
+      } else {
+        await window.IBA_API.call('updateStudent', { studentId: id, actionType: act });
+        toast('Amal muvaffaqiyatli bajarildi.', 'success');
+        await loadStudentsTab();
+      }
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  }
+
+  /* ==================== 3. GROUPS TAB ==================== */
+
+  async function loadGroupsTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const groups = await window.IBA_API.call('listGroups');
+      const rowsHtml = (groups || []).map(function (g) {
+        return `
+          <tr>
+            <td><b>${esc(g.groupName)}</b></td>
+            <td><span class="badge badge-navy">${g.studentCount} ta talaba</span></td>
+            <td>${esc(g.description || '—')}</td>
+            <td>${esc(g.createdAt || '—')}</td>
+            <td>
+              <button type="button" class="btn btn-outline btn-sm btn-edit-group"
+                data-id="${esc(g.groupId)}" data-name="${esc(g.groupName)}" data-desc="${esc(g.description)}">
+                ✏️ Tahrirlash
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">➕ Yangi guruh yaratish</h3></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label>Guruh nomi (masalan: 101-26)</label>
+              <input type="text" class="input" id="newGroupName" placeholder="101-26">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Izoh / Yo‘nalish (ixtiyoriy)</label>
+              <input type="text" class="input" id="newGroupDesc" placeholder="Hamshiralik ishi 1-kurs">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnCreateGroup">✅ Guruhni saqlash</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">👥 Mavjud guruhlar (${groups.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Guruh nomi</th><th>Talabalar soni</th><th>Izoh</th><th>Yaratilgan</th><th>Amal</th></tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Guruhlar hali yaratilmagan.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnCreateGroup').onclick = async function () {
+        const name = document.getElementById('newGroupName').value.trim();
+        const desc = document.getElementById('newGroupDesc').value.trim();
+        if (!name) return toast('Guruh nomini kiriting.', 'error');
+        try {
+          await window.IBA_API.call('saveGroup', { groupName: name, description: desc });
+          toast('Guruh yaratildi.', 'success');
+          await loadGroupsTab();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      body.querySelectorAll('.btn-edit-group').forEach(function (btn) {
+        btn.onclick = async function () {
+          const gid = btn.getAttribute('data-id');
+          const oldName = btn.getAttribute('data-name');
+          const oldDesc = btn.getAttribute('data-desc') || '';
+          const newName = prompt('Yangi guruh nomi:', oldName);
+          if (newName === null) return;
+          const newDesc = prompt('Izoh:', oldDesc);
+          if (newDesc === null) return;
+          try {
+            await window.IBA_API.call('saveGroup', {
+              groupId: gid, groupName: newName.trim(), description: newDesc.trim()
+            });
+            toast('Guruh yangilandi.', 'success');
+            await loadGroupsTab();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        };
+      });
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 4. MAP TAB ==================== */
+
+  async function loadMapTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const data = await window.IBA_API.call('adminDashboard', dashFilters);
+      const markers = data.mapMarkers || [];
+      const withGps = markers.filter(function (m) { return m.hasGps; });
+      const withoutGps = markers.filter(function (m) { return !m.hasGps; });
+      const groupOptions = (data.groups || []).map(function (g) {
+        return `<option value="${esc(g)}" ${dashFilters.group === g ? 'selected' : ''}>${esc(g)}</option>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🗺 Talabalar amaliyot joylashuvi xaritasi (${esc(data.targetDate)})</h3>
+              <div style="font-size:12.5px;color:var(--text-muted);">
+                🟢 Yashil belgi — KELDI • 🔴 Qizil belgi — KETDI • GPS bor: <b>${withGps.length}</b> • GPS yo‘q: <b>${withoutGps.length}</b>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnMapRefresh">🔄 Yangilash</button>
+          </div>
+
+          <div class="filter-bar">
+            <input type="date" class="input" id="fMapDate" value="${esc(dashFilters.date)}">
+            <select class="select" id="fMapGroup">
+              <option value="">Barcha guruhlar</option>
+              ${groupOptions}
+            </select>
+            <input type="text" class="input" id="fMapSearch" placeholder="F.I.O. qidirish..." value="${esc(dashFilters.search)}">
+            <select class="select" id="fMapType">
+              <option value="">KELDI va KETDI</option>
+              <option value="KELDI" ${dashFilters.type === 'KELDI' ? 'selected' : ''}>Faqat KELDI</option>
+              <option value="KETDI" ${dashFilters.type === 'KETDI' ? 'selected' : ''}>Faqat KETDI</option>
+            </select>
+          </div>
+
+          <div id="adminMapCanvas" class="map-canvas"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📍 Joylashuv mavjud bo‘lmagan yozuvlar (${withoutGps.length})</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>F.I.O.</th><th>Guruh</th><th>Holat</th><th>Vaqt</th><th>Sabab</th></tr></thead>
+              <tbody>
+                ${withoutGps.map(function (m) {
+                  return `<tr>
+                    <td><b>${esc(m.fio)}</b></td>
+                    <td>${esc(m.group)}</td>
+                    <td><span class="badge ${m.type === 'KELDI' ? 'badge-keldi' : 'badge-ketdi'}">${esc(m.type)}</span></td>
+                    <td>${esc(m.time)}</td>
+                    <td><span class="badge badge-warn">Joylashuv mavjud emas (${esc(m.gpsStatus)})</span></td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:18px;">Barcha yozuvlarda GPS koordinatalari mavjud.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const applyMapFilters = function () {
+        dashFilters.date = document.getElementById('fMapDate').value || window.IBA_UTILS.todayIsoDate();
+        dashFilters.group = document.getElementById('fMapGroup').value;
+        dashFilters.search = document.getElementById('fMapSearch').value;
+        dashFilters.type = document.getElementById('fMapType').value;
+        loadMapTab();
+      };
+      document.getElementById('fMapDate').onchange = applyMapFilters;
+      document.getElementById('fMapGroup').onchange = applyMapFilters;
+      document.getElementById('fMapType').onchange = applyMapFilters;
+      document.getElementById('fMapSearch').onkeydown = function (e) { if (e.key === 'Enter') applyMapFilters(); };
+      document.getElementById('btnMapRefresh').onclick = applyMapFilters;
+
+      await window.IBA_GPS_MAP.renderMap(
+        'adminMapCanvas',
+        markers,
+        (data.publicSettings && data.publicSettings.googleMapsApiKey) || ''
+      );
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 5. SETTINGS TAB ==================== */
+
+  async function loadSettingsTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const s = await window.IBA_API.call('getSettings');
+
+      body.innerHTML = `
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">⚙️ Tizim sozlamalari (GPS, Face ID, Telegram)</h3></div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;">📍 GPS Nazorati</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">Yoqilsa, davomat vaqtida koordinatalar olinadi. O‘chirilsa, GPSsiz ishlaydi.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setGpsEnabled" ${s.gpsEnabled ? 'checked' : ''}>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;">🛡 Liveness Detection (Rasm bilan aldashga qarshi)</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">Ko‘z pirpiratish / bosh burish orqali haqiqiy odamni tekshirish.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setLivenessEnabled" ${s.livenessEnabled ? 'checked' : ''}>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:700;">📨 Telegram Xabarlari</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">Har bir KELDI va KETDI tasdiqlanganda administratorga rasm va ma'lumot yuborish.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setTelegramEnabled" ${s.telegramEnabled ? 'checked' : ''}>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label>Face ID moslik chegarasi (tavsiya: 0.45 – 0.50; kichik = qattiqroq)</label>
+              <input type="number" step="0.01" min="0.30" max="0.65" class="input" id="setFaceThreshold" value="${esc(s.faceMatchThreshold)}">
+            </div>
+
+            <div class="form-group">
+              <label>KETDI dan keyin qayta KELDI tartibi</label>
+              <select class="select" id="setReentryPolicy">
+                <option value="SINGLE_CYCLE" ${s.reentryPolicy === 'SINGLE_CYCLE' ? 'selected' : ''}>Faqat Admin ruxsati bilan (tavsiya etiladi)</option>
+                <option value="ALLOW_REENTRY" ${s.reentryPolicy === 'ALLOW_REENTRY' ? 'selected' : ''}>Har doim ruxsat berish</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Google Maps JS API Key (ixtiyoriy; bo‘sh qolsa bepul interaktiv xarita ishlaydi)</label>
+              <input type="text" class="input" id="setMapsApiKey" placeholder="AIzaSy..." value="${esc(s.googleMapsApiKey || '')}">
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btnSaveSettings">💾 Sozlamalarni saqlash</button>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-header"><h3 class="card-title">🤖 Telegram Bot konfiguratsiyasi</h3></div>
+              <p style="font-size:12.5px;color:var(--text-muted);margin-top:0;">
+                Bot Token serverda <b>Script Properties</b> da maxfiy saqlanadi va frontend kodida ko‘rinmaydi.
+              </p>
+              <div class="form-group">
+                <label>Telegram Bot Token ${s.telegramTokenConfigured ? ('(Saqlangan: ' + esc(s.telegramTokenMasked) + ')') : '(Hali kiritilmagan)'}</label>
+                <input type="password" class="input" id="setTelegramToken" placeholder="Yangi Bot Token kiritish (o'zgartirish uchun)">
+              </div>
+              <div class="form-group">
+                <label>Telegram Admin Chat ID</label>
+                <input type="text" class="input" id="setTelegramAdminId" placeholder="Masalan: 123456789" value="${esc(s.telegramAdminId || '')}">
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent" id="btnSaveTelegram">💾 Telegramni saqlash</button>
+                <button type="button" class="btn btn-outline" id="btnTestTelegram">📨 Test xabar yuborish</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3 class="card-title">🔐 Admin parolini o‘zgartirish</h3></div>
+              <div class="form-group">
+                <label>Joriy parol</label>
+                <input type="password" class="input" id="curAdminPwd">
+              </div>
+              <div class="form-group">
+                <label>Yangi parol (kamida 6 ta belgi)</label>
+                <input type="password" class="input" id="newAdminPwd">
+              </div>
+              <button type="button" class="btn btn-primary" id="btnChangeAdminPwd">🔄 Parolni yangilash</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const saveAllSettings = async function () {
+        const payload = {
+          gpsEnabled: document.getElementById('setGpsEnabled').checked,
+          livenessEnabled: document.getElementById('setLivenessEnabled').checked,
+          telegramEnabled: document.getElementById('setTelegramEnabled').checked,
+          faceMatchThreshold: parseFloat(document.getElementById('setFaceThreshold').value) || 0.48,
+          reentryPolicy: document.getElementById('setReentryPolicy').value,
+          googleMapsApiKey: document.getElementById('setMapsApiKey').value.trim(),
+          telegramAdminId: document.getElementById('setTelegramAdminId').value.trim(),
+          telegramBotToken: document.getElementById('setTelegramToken').value.trim()
+        };
+        try {
+          await window.IBA_API.call('updateSettings', payload);
+          toast('Barcha sozlamalar saqlandi!', 'success');
+          await loadSettingsTab();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      document.getElementById('btnSaveSettings').onclick = saveAllSettings;
+      document.getElementById('btnSaveTelegram').onclick = saveAllSettings;
+
+      document.getElementById('btnTestTelegram').onclick = async function () {
+        try {
+          const res = await window.IBA_API.call('testTelegram');
+          toast(res.message, 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      document.getElementById('btnChangeAdminPwd').onclick = async function () {
+        const cur = document.getElementById('curAdminPwd').value;
+        const nw = document.getElementById('newAdminPwd').value;
+        try {
+          await window.IBA_API.call('changeAdminPassword', { currentPassword: cur, newPassword: nw });
+          toast('Admin paroli muvaffaqiyatli yangilandi.', 'success');
+          document.getElementById('curAdminPwd').value = '';
+          document.getElementById('newAdminPwd').value = '';
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 6. AUDIT LOGS TAB ==================== */
+
+  async function loadAuditTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const logs = await window.IBA_API.call('getAuditLogs', { limit: 150 });
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🛡 Xavfsizlik va tizim Audit Jurnali (oxirgi ${logs.length} ta)</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRefreshAudit">🔄 Yangilash</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Sana</th><th>Vaqt</th><th>Foydalanuvchi</th><th>Amal</th><th>Tafsilotlar</th></tr>
+              </thead>
+              <tbody>
+                ${logs.map(function (l) {
+                  return `
+                    <tr>
+                      <td>${esc(l.date)}</td>
+                      <td>${esc(l.time)}</td>
+                      <td><b>${esc(l.user)}</b></td>
+                      <td><span class="badge badge-navy">${esc(l.action)}</span></td>
+                      <td style="font-size:12px;color:var(--text-muted);max-width:420px;word-break:break-word;">${esc(l.details)}</td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="5" style="text-align:center;padding:24px;">Audit yozuvlari yo‘q.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      document.getElementById('btnRefreshAudit').onclick = loadAuditTab;
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  return {
+    loadAndRender: loadAndRender
+  };
+})();
+
+</script>
+  <script>
+/**
+ * IBA PRACTICE CONTROL — Asosiy ilova nazoratchisi (Bootstrap & Login)
+ */
+
+window.IBA_APP = (function () {
+  const esc = window.IBA_UTILS.esc;
+  const toast = window.IBA_UTILS.toast;
+
+  async function init() {
+    const token = window.IBA_API.getToken();
+    if (token) {
+      try {
+        const profile = await window.IBA_API.call('getProfile');
+        renderAppShell(profile.user);
+        return;
+      } catch (err) {
+        window.IBA_API.clearSession();
+      }
+    }
+    renderLoginView();
+  }
+
+  function renderLoginView() {
+    const root = document.getElementById('appRoot');
+    const embedded = window.IBA_UTILS.isGasEmbedded();
+    const savedEndpoint = window.IBA_UTILS.getApiEndpoint();
+
+    root.innerHTML = `
+      <div class="login-shell">
+        <div class="login-card">
+          <div class="login-header">
+            <div class="brand-shield">🏥</div>
+            <h1>IBA PRACTICE CONTROL</h1>
+            <p class="slogan">${esc(window.IBA_CONFIG.SLOGAN)}</p>
+            <div class="inst-badge">${esc(window.IBA_CONFIG.INSTITUTION)}</div>
+          </div>
+          <div class="login-body">
+            <form id="loginForm">
+              <div class="form-group">
+                <label for="loginInput">Login</label>
+                <input type="text" class="input" id="loginInput" placeholder="Masalan: 10126_001 yoki admin" autocomplete="username" required>
+              </div>
+              <div class="form-group">
+                <label for="passwordInput">Parol</label>
+                <input type="password" class="input" id="passwordInput" placeholder="Parolingizni kiriting" autocomplete="current-password" required>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg" id="btnLoginSubmit" style="width:100%;">
+                🔐 Tizimga kirish
+              </button>
+            </form>
+
+            ${!embedded ? `
+              <div class="api-config-box">
+                <div id="proxyHealthBadge" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
+                <details>
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy-800);">
+                    ⚙️ Server ulanishi (Google Apps Script Web App URL)
+                  </summary>
+                  <div style="margin-top:10px;">
+                    <input type="url" class="input" id="gasUrlInput"
+                      placeholder="https://script.google.com/macros/s/.../exec"
+                      value="${esc(savedEndpoint.endsWith('/api/proxy') || savedEndpoint.endsWith('/api') ? '' : savedEndpoint)}">
+                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;">
+                      Vercel Environment Variable (<code>GAS_WEBAPP_URL</code>) sozlangan bo‘lsa bo‘sh qoldiring.
+                    </div>
+                  </div>
+                </details>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (!embedded && savedEndpoint.endsWith('/api/proxy')) {
+      fetch(savedEndpoint + '?health=1')
+        .then(function (r) { return r.json(); })
+        .then(function (h) {
+          const badge = document.getElementById('proxyHealthBadge');
+          if (!badge) return;
+          if (h && h.gasConfigured) {
+            badge.innerHTML = '<span class="badge badge-keldi">✅ Server (Vercel Proxy → Apps Script) ulangan</span>';
+          } else {
+            badge.innerHTML = '<span class="badge badge-warn">⚠️ Vercel da GAS_WEBAPP_URL hali sozlanmagan</span>';
+          }
+        })
+        .catch(function () {});
+    }
+
+    const form = document.getElementById('loginForm');
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      if (!embedded) {
+        const urlEl = document.getElementById('gasUrlInput');
+        if (urlEl && urlEl.value.trim()) {
+          window.IBA_UTILS.setApiEndpoint(urlEl.value.trim());
+        }
+      }
+
+      const login = document.getElementById('loginInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Tekshirilmoqda...';
+
+      try {
+        const res = await window.IBA_API.call('login', { login: login, password: password });
+        window.IBA_API.setToken(res.token);
+        toast('Xush kelibsiz, ' + res.user.fio + '!', 'success');
+        renderAppShell(res.user);
+      } catch (err) {
+        toast(err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '🔐 Tizimga kirish';
+      }
+    };
+  }
+
+  function renderAppShell(user) {
+    const root = document.getElementById('appRoot');
+    const isAdmin = user.role === 'ADMIN';
+
+    root.innerHTML = `
+      <div class="app-shell">
+        <header class="topbar">
+          <div class="topbar-brand">
+            <div class="topbar-logo">🏥</div>
+            <div>
+              <div class="topbar-title">IBA PRACTICE CONTROL</div>
+              <div class="topbar-sub">${esc(window.IBA_CONFIG.INSTITUTION)}</div>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <div class="user-chip">
+              <span>${isAdmin ? '🛡' : '🎓'}</span>
+              <span class="user-name-text">${esc(user.fio)}</span>
+              <span style="opacity:0.75;font-size:11.5px;">(${esc(isAdmin ? 'ADMIN' : user.group)})</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnLogout" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">
+              🚪 Chiqish
+            </button>
+          </div>
+        </header>
+        <main id="mainView"></main>
+      </div>
+    `;
+
+    document.getElementById('btnLogout').onclick = function () {
+      window.IBA_FACE.stopCamera();
+      window.IBA_API.clearSession();
+      renderLoginView();
+    };
+
+    if (isAdmin) {
+      window.IBA_ADMIN_UI.loadAndRender();
+    } else {
+      window.IBA_STUDENT_UI.loadAndRender();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return {
+    init: init,
+    renderLoginView: renderLoginView
+  };
+})();
+
+</script>
+</body>
+</html>

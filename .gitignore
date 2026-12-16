@@ -1,0 +1,17 @@
+# Dependencies & Build caches
+node_modules/
+.vercel/
+
+# Environment variables (HECH QACHON GitHub ga yuklamang!)
+.env
+.env.*
+!.env.example
+
+# Local runtime data & biometric photos (HECH QACHON GitHub ga yuklamang!)
+local-data/
+
+# Logs & temp files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

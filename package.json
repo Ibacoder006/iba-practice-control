@@ -1,0 +1,24 @@
+{
+  "name": "iba-practice-control",
+  "version": "1.0.0",
+  "description": "IBA PRACTICE CONTROL — Talabalar amaliyoti uchun Face ID, GPS va avtomatik nazorat tizimi",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-gas-html.js",
+    "test": "node scripts/test-suite.js",
+    "start": "node scripts/local-server.js"
+  },
+  "keywords": [
+    "face-id",
+    "attendance",
+    "google-apps-script",
+    "google-sheets",
+    "gps",
+    "telegram-bot",
+    "vercel"
+  ],
+  "license": "MIT"
+}

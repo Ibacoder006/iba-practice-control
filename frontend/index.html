@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IBA PRACTICE CONTROL — Face ID Davomat Tizimi</title>
+
+  <!-- Fonts & Leaflet Map CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="appRoot"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- External & Bundled Libraries: face-api.js (local fast bundle), SheetJS (xlsx), Leaflet -->
+  <script src="vendor/face-api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- App Modules -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/face-id.js"></script>
+  <script src="js/gps-map.js"></script>
+  <script src="js/excel.js"></script>
+  <script src="js/student-ui.js"></script>
+  <script src="js/admin-ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

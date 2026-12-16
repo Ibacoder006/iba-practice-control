@@ -663,13 +663,33 @@ function runAllTests() {
 async function testVercelProxy() {
   const proxyHandler = require(path.join(rootDir, 'api', 'proxy.js'));
   const makeMockRes = () => {
-    const resObj = { statusCode: 200, headers: {}, body: null };
+    const resObj = { statusCode: 200, headers: {}, body: null, ended: false };
     return {
       _out: resObj,
       setHeader: (k, v) => { resObj.headers[k] = v; },
-      status: (c) => { resObj.statusCode = c; return { json: (b) => { resObj.body = b; return resObj; } }; }
+      status: (c) => {
+        resObj.statusCode = c;
+        return {
+          json: (b) => { resObj.body = b; return resObj; },
+          end: () => { resObj.ended = true; return resObj; }
+        };
+      }
     };
   };
+
+  // 0. Vercel deployment tuzilmasi va outputDirectory tekshiruvi
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(rootDir, 'vercel.json'), 'utf8'));
+  const outDir = path.join(rootDir, vercelCfg.outputDirectory || 'frontend');
+  assert(fs.existsSync(path.join(outDir, 'index.html')), 'Missing index.html in Vercel outputDirectory');
+  assert(fs.existsSync(path.join(outDir, 'css', 'styles.css')), 'Missing css/styles.css');
+  assert(fs.existsSync(path.join(outDir, 'vendor', 'face-api.js')), 'Missing vendor/face-api.js');
+  assert(fs.existsSync(path.join(outDir, 'models', 'tiny_face_detector_model.bin')), 'Missing face models');
+  assert(fs.existsSync(path.join(rootDir, 'api', 'proxy.js')), 'Missing api/proxy.js');
+
+  // OPTIONS preflight
+  const rOpt = makeMockRes();
+  await proxyHandler({ method: 'OPTIONS' }, rOpt);
+  assert.strictEqual(rOpt._out.statusCode, 204);
 
   // 1. Env var bo'lmaganda 503 va health gasConfigured=false
   delete process.env.GAS_WEBAPP_URL;

@@ -19,6 +19,11 @@ function isValidGasUrl(urlStr) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(204).end();
+  }
+
   if (req.method === 'GET') {
     const gasUrl = String(process.env.GAS_WEBAPP_URL || '').trim();
     return res.status(200).json({
@@ -29,7 +34,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
   }
 
@@ -66,7 +71,8 @@ module.exports = async function handler(req, res) {
         'Content-Type': 'text/plain;charset=utf-8'
       },
       body: bodyText,
-      redirect: 'follow'
+      redirect: 'follow',
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined
     });
 
     const text = await upstream.text();
@@ -82,9 +88,11 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json(parsed);
   } catch (err) {
-    return res.status(502).json({
+    const isTimeout = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    return res.status(isTimeout ? 504 : 502).json({
       ok: false,
-      error: 'Apps Script serveriga ulanib bo‘lmadi: ' + (err && err.message ? err.message : String(err))
+      error: (isTimeout ? 'Apps Script javobi kechikdi: ' : 'Apps Script serveriga ulanib bo‘lmadi: ') +
+        (err && err.message ? err.message : String(err))
     });
   }
 };

@@ -10,6 +10,9 @@ const outPath = path.join(rootDir, 'apps-script', 'Index.html');
 
 let html = fs.readFileSync(path.join(frontendDir, 'index.html'), 'utf8');
 
+// Apps Script HtmlService da <base href="/"> ni olib tashlash
+html = html.replace(/\s*<base href="\/">\s*/i, '\n');
+
 // Apps Script HtmlService uchun vendor/face-api.js ni CDN ga almashtirish
 html = html.replace(
   '<script src="vendor/face-api.js"></script>',

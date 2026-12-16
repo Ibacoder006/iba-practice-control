@@ -65,10 +65,17 @@ window.IBA_API = (function () {
       body: JSON.stringify(reqObj)
     })
       .then(function (resp) {
-        if (!resp.ok) {
-          throw new Error('HTTP xatosi: ' + resp.status);
-        }
-        return resp.json();
+        return resp.text().then(function (txt) {
+          let parsed = null;
+          try { parsed = JSON.parse(txt); } catch (e) {}
+          if (!resp.ok) {
+            throw new Error((parsed && parsed.error) || ('HTTP xatosi: ' + resp.status));
+          }
+          if (!parsed) {
+            throw new Error('Serverdan noto‘g‘ri javob keldi.');
+          }
+          return parsed;
+        });
       })
       .then(function (res) {
         if (!res || res.ok !== true) {

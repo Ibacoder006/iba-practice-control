@@ -478,12 +478,12 @@ function runAllTests() {
   assert(spoofFaceRes.error.includes('FACE_MISMATCH'));
   console.log('✅ [10] Boshqa odamning yuzi bilan kirish rad etildi (FACE_MISMATCH).');
 
-  // 8. Rasm bilan aldashga qarshi Liveness detection rad etilishi (blink yo'q -> rasm!)
+  // 8. Rasm bilan aldashga qarshi Liveness detection rad etilishi (bosh burish / jonli harakat yo'q -> rasm!)
   const spoofPhotoRes = callApi(env, 'submitAttendance', st1Token, {
     clientRequestId: 'REQ_SPOOF_LIVENESS_1',
     descriptor: makeFakeDescriptor(1, 0.005),
     photoBase64: SAMPLE_JPEG_B64,
-    liveness: { passed: true, blinkDetected: false, headTurnDetected: true, framesAnalyzed: 10, frameMotionVariance: 1.5 },
+    liveness: { passed: true, headTurnDetected: false, framesAnalyzed: 10, frameMotionVariance: 0 },
     gps: { latitude: 38.86, longitude: 65.79, accuracy: 12 },
     gpsStatus: 'OK'
   });
@@ -497,7 +497,7 @@ function runAllTests() {
     clientRequestId: 'REQ_KELDI_1',
     descriptor: makeFakeDescriptor(1, 0.005),
     photoBase64: SAMPLE_JPEG_B64,
-    liveness: { passed: true, blinkDetected: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
+    liveness: { passed: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
     gps: { latitude: 38.8600, longitude: 65.7900, accuracy: 14 },
     gpsStatus: 'OK'
   });
@@ -506,13 +506,14 @@ function runAllTests() {
   assert.strictEqual(keldiRes.data.record.time, '08:25:34');
   assert.strictEqual(keldiRes.data.record.mapsUrl, 'https://www.google.com/maps?q=38.86,65.79');
   assert.strictEqual(keldiRes.data.record.telegramSent, true);
+  assert(keldiRes.data.dashboard && keldiRes.data.dashboard.todaySummary.keldiTime === '08:25:34');
 
   // Double-tap (bir vaqtda 2 marta bosilganda) bloklanishi
   const doubleTapSameReq = callApi(env, 'submitAttendance', st1Token, {
     clientRequestId: 'REQ_KELDI_1',
     descriptor: makeFakeDescriptor(1, 0.005),
     photoBase64: SAMPLE_JPEG_B64,
-    liveness: { passed: true, blinkDetected: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
+    liveness: { passed: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
     gps: { latitude: 38.8600, longitude: 65.7900, accuracy: 14 },
     gpsStatus: 'OK'
   });
@@ -524,7 +525,7 @@ function runAllTests() {
     clientRequestId: 'REQ_FAST_2',
     descriptor: makeFakeDescriptor(1, 0.005),
     photoBase64: SAMPLE_JPEG_B64,
-    liveness: { passed: true, blinkDetected: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
+    liveness: { passed: true, headTurnDetected: true, framesAnalyzed: 12, frameMotionVariance: 3.4 },
     gps: { latitude: 38.8600, longitude: 65.7900, accuracy: 14 },
     gpsStatus: 'OK'
   });
@@ -534,7 +535,7 @@ function runAllTests() {
   const tgReqs = env.getTelegramRequests();
   assert.strictEqual(tgReqs.length, 1);
   assert(tgReqs[0].url.includes('/sendPhoto'));
-  assert(tgReqs[0].opts.payload.caption.includes('TALABA AMALIYOTGA KELDI'));
+  assert(tgReqs[0].opts.payload.caption.includes('KELDINGIZ'));
   assert(tgReqs[0].opts.payload.caption.includes('https://www.google.com/maps?q=38.86,65.79'));
   console.log('✅ [12] KELDI + GPS + Google Maps + Telegram sendPhoto + double-tap himoyasi tasdiqlandi.');
 
@@ -544,7 +545,7 @@ function runAllTests() {
     clientRequestId: 'REQ_KETDI_1',
     descriptor: makeFakeDescriptor(1, -0.006),
     photoBase64: SAMPLE_JPEG_B64,
-    liveness: { passed: true, blinkDetected: true, headTurnDetected: true, framesAnalyzed: 11, frameMotionVariance: 2.9 },
+    liveness: { passed: true, headTurnDetected: true, framesAnalyzed: 11, frameMotionVariance: 2.9 },
     gps: { latitude: 38.8612, longitude: 65.7915, accuracy: 10 },
     gpsStatus: 'OK'
   });
@@ -552,7 +553,7 @@ function runAllTests() {
   assert.strictEqual(ketdiRes.data.record.type, 'KETDI');
   assert.strictEqual(ketdiRes.data.record.durationText, '8 soat 39 daqiqa');
   assert.strictEqual(tgReqs.length, 2);
-  assert(tgReqs[1].opts.payload.caption.includes('TALABA AMALIYOTDAN KETDI'));
+  assert(tgReqs[1].opts.payload.caption.includes('KETDINGIZ'));
   assert(tgReqs[1].opts.payload.caption.includes('8 soat 39 daqiqa'));
   console.log('✅ [13] Ikkinchi tekshiruv KETDI (8 soat 39 daqiqa) va Telegram xabari yuborildi.');
 

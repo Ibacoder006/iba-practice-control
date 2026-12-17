@@ -11,7 +11,7 @@ window.IBA_APP = (function () {
     if (token) {
       try {
         const profile = await window.IBA_API.call('getProfile');
-        renderAppShell(profile.user);
+        renderAppShell(profile.user, profile.initialDashboard);
         return;
       } catch (err) {
         window.IBA_API.clearSession();
@@ -107,7 +107,7 @@ window.IBA_APP = (function () {
         const res = await window.IBA_API.call('login', { login: login, password: password });
         window.IBA_API.setToken(res.token);
         toast('Xush kelibsiz, ' + res.user.fio + '!', 'success');
-        renderAppShell(res.user);
+        renderAppShell(res.user, res.initialDashboard);
       } catch (err) {
         toast(err.message, 'error');
         btn.disabled = false;
@@ -116,7 +116,7 @@ window.IBA_APP = (function () {
     };
   }
 
-  function renderAppShell(user) {
+  function renderAppShell(user, initialDashboard) {
     const root = document.getElementById('appRoot');
     const isAdmin = user.role === 'ADMIN';
 
@@ -154,7 +154,7 @@ window.IBA_APP = (function () {
     if (isAdmin) {
       window.IBA_ADMIN_UI.loadAndRender();
     } else {
-      window.IBA_STUDENT_UI.loadAndRender();
+      window.IBA_STUDENT_UI.loadAndRender(initialDashboard);
     }
   }
 

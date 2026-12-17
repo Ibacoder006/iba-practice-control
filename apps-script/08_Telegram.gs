@@ -8,44 +8,21 @@ function formatTelegramCaption_(record) {
   const lines = [];
 
   if (isKeldi) {
-    lines.push('🟢 TALABA AMALIYOTGA KELDI');
-    lines.push('');
-    lines.push('👤 F.I.O.: ' + record.fio);
-    lines.push('👥 Guruh: ' + record.group);
-    lines.push('📅 Sana: ' + record.date);
-    lines.push('🕘 Vaqt: ' + record.time);
+    lines.push('🟢 KELDINGIZ');
+    lines.push('👤 ' + record.fio + ' (' + record.group + ')');
+    lines.push('🕒 ' + record.date + ' • ' + record.time);
   } else {
-    lines.push('🔴 TALABA AMALIYOTDAN KETDI');
-    lines.push('');
-    lines.push('👤 F.I.O.: ' + record.fio);
-    lines.push('👥 Guruh: ' + record.group);
-    lines.push('📅 Sana: ' + record.date);
-    lines.push('🕔 Ketgan vaqti: ' + record.time);
-    if (record.keldiTime) {
-      lines.push('🕘 Kelgan vaqti: ' + record.keldiTime);
-    }
+    lines.push('🔴 KETDINGIZ');
+    lines.push('👤 ' + record.fio + ' (' + record.group + ')');
+    lines.push('🕒 ' + record.date + ' • ' + record.time);
     if (record.durationText) {
-      lines.push('⏱ Amaliyotda bo‘lgan vaqti: ' + record.durationText);
+      lines.push('⏱ Davomiyligi: ' + record.durationText);
     }
   }
 
   if (record.latitude && record.longitude) {
-    const lat = Number(record.latitude).toFixed(6);
-    const lng = Number(record.longitude).toFixed(6);
-    const acc = record.gpsAccuracy ? (' (±' + Math.round(Number(record.gpsAccuracy)) + ' m)') : '';
-    lines.push('📍 GPS: ' + lat + ', ' + lng + acc);
-    lines.push('🗺 Xaritada ko‘rish:');
-    lines.push('https://www.google.com/maps?q=' + record.latitude + ',' + record.longitude);
-  } else if (record.gpsStatus === 'DENIED') {
-    lines.push('📍 GPS: Talaba joylashuvga ruxsat bermadi');
-  } else if (record.gpsStatus === 'DISABLED') {
-    lines.push('📍 GPS: Tizimda o‘chirilgan');
-  } else {
-    lines.push('📍 GPS: Aniqlanmadi (' + (record.gpsStatus || 'N/A') + ')');
+    lines.push('📍 https://www.google.com/maps?q=' + record.latitude + ',' + record.longitude);
   }
-
-  lines.push('');
-  lines.push(isKeldi ? '📸 Face ID orqali tasdiqlandi.' : '📸 Face ID tasdiqlangan rasm.');
 
   return lines.join('\n');
 }
@@ -84,8 +61,8 @@ function sendTelegramNotification_(record, photoBlob, settings) {
       if (code >= 200 && code < 300) {
         return { sent: true, mode: 'sendPhoto' };
       }
-      // Agar sendPhoto xato bersa (masalan chat_id yoki rasm), matnli xabar yuborib ko'ramiz
-      Logger.log('Telegram sendPhoto failed (' + code + '): ' + bodyText);
+      // Agar sendPhoto xato bersa (masalan chat_id yoki rasm), sababini logga yozib matnli xabar yuborib ko'ramiz
+      writeAuditLog_('SYSTEM', 'TELEGRAM_PHOTO_WARN', 'HTTP ' + code + ': ' + bodyText);
     }
 
     const msgUrl = 'https://api.telegram.org/bot' + botToken + '/sendMessage';
@@ -100,11 +77,12 @@ function sendTelegramNotification_(record, photoBlob, settings) {
       muteHttpExceptions: true
     });
     const msgCode = msgResp.getResponseCode();
+    const msgBody = msgResp.getContentText();
     if (msgCode >= 200 && msgCode < 300) {
       return { sent: true, mode: 'sendMessage' };
     }
-    writeAuditLog_('SYSTEM', 'TELEGRAM_ERROR', 'HTTP ' + msgCode + ': ' + msgResp.getContentText());
-    return { sent: false, reason: 'HTTP_' + msgCode };
+    writeAuditLog_('SYSTEM', 'TELEGRAM_ERROR', 'HTTP ' + msgCode + ': ' + msgBody);
+    return { sent: false, reason: 'HTTP_' + msgCode + ': ' + msgBody };
   } catch (err) {
     writeAuditLog_('SYSTEM', 'TELEGRAM_EXCEPTION', String(err));
     return { sent: false, reason: String(err) };

@@ -131,7 +131,7 @@ function summarizeTodayAttendance_(todayRecords) {
 function submitFaceAttendance_(token, payload) {
   return withScriptLock_(function () {
     const session = requireAuth_(token, 'STUDENT');
-    const student = findStudentById_(session.sub);
+    const student = session._student;
     if (!student || student.STATUS !== 'ACTIVE') {
       throw new Error('Talaba faol holatda emas.');
     }
@@ -320,15 +320,14 @@ function submitFaceAttendance_(token, payload) {
         matchDistance: faceCheck.minDistance,
         telegramSent: telegramRes.sent,
         telegramError: telegramRes.reason || ''
-      }
+      },
+      dashboard: buildStudentDashboardData_(student, settings)
     };
   });
 }
 
-function getStudentDashboard_(token) {
-  const session = requireAuth_(token, 'STUDENT');
-  const student = session._student;
-  const settings = getSettings_();
+function buildStudentDashboardData_(student, settingsObj) {
+  const settings = settingsObj || getSettings_();
   const now = nowTashkent_();
 
   const allAttendance = readAllRows_(APP_CONFIG.SHEETS.ATTENDANCE);
@@ -363,7 +362,6 @@ function getStudentDashboard_(token) {
     return (parseTimeToSeconds_(a.time) || 0) - (parseTimeToSeconds_(b.time) || 0);
   });
 
-  // Tarixni eng yangisidan boshlab tartiblash
   myHistory.reverse();
 
   const todaySummary = summarizeTodayAttendance_(todayRecords);
@@ -387,4 +385,9 @@ function getStudentDashboard_(token) {
     history: myHistory.slice(0, 100),
     publicSettings: getPublicSettings_(settings)
   };
+}
+
+function getStudentDashboard_(token) {
+  const session = requireAuth_(token, 'STUDENT');
+  return buildStudentDashboardData_(session._student);
 }

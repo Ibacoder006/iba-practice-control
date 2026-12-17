@@ -3,17 +3,40 @@
  */
 
 window.IBA_EXCEL = (function () {
-  function requireXlsx() {
-    if (typeof XLSX === 'undefined') {
-      throw new Error('Excel kutubxonasi (SheetJS) yuklanmadi. Internet ulanishini tekshiring.');
-    }
+  let xlsxLoadPromise = null;
+
+  function ensureXlsxLoaded() {
+    if (typeof XLSX !== 'undefined') return Promise.resolve();
+    if (xlsxLoadPromise) return xlsxLoadPromise;
+    xlsxLoadPromise = new Promise(function (resolve, reject) {
+      const urls = [
+        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (idx >= urls.length) {
+          xlsxLoadPromise = null;
+          reject(new Error('Excel kutubxonasi (SheetJS) yuklanmadi.'));
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx++];
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { tryNext(); };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    });
+    return xlsxLoadPromise;
   }
 
   /**
    * Excel (.xlsx, .xls, .csv) fayldan talabalar ro'yxatini o'qish
    */
-  function parseStudentsFile(file, fallbackGroup) {
-    requireXlsx();
+  async function parseStudentsFile(file, fallbackGroup) {
+    await ensureXlsxLoaded();
     return new Promise(function (resolve, reject) {
       const reader = new FileReader();
       reader.onload = function (e) {
@@ -84,8 +107,8 @@ window.IBA_EXCEL = (function () {
   /**
    * Login va parollarni Excel formatida yuklab olish
    */
-  function exportCredentialsExcel(credentials, filenamePrefix) {
-    requireXlsx();
+  async function exportCredentialsExcel(credentials, filenamePrefix) {
+    await ensureXlsxLoaded();
     if (!credentials || credentials.length === 0) {
       throw new Error('Eksport qilish uchun ma\'lumot yo\'q.');
     }
@@ -117,8 +140,8 @@ window.IBA_EXCEL = (function () {
   /**
    * Davomat hisobotini Excel formatida yuklab olish
    */
-  function exportAttendanceReport(records, targetDate) {
-    requireXlsx();
+  async function exportAttendanceReport(records, targetDate) {
+    await ensureXlsxLoaded();
     if (!records || records.length === 0) {
       throw new Error('Yuklab olish uchun davomat yozuvlari topilmadi.');
     }
@@ -152,8 +175,8 @@ window.IBA_EXCEL = (function () {
     XLSX.writeFile(wb, 'IBA_Davomat_Hisoboti_' + (targetDate || window.IBA_UTILS.todayIsoDate()) + '.xlsx');
   }
 
-  function downloadSampleImportTemplate() {
-    requireXlsx();
+  async function downloadSampleImportTemplate() {
+    await ensureXlsxLoaded();
     const sample = [
       { 'F.I.O.': 'Aliyev Ali Valiyevich', 'Guruh': '101-26' },
       { 'F.I.O.': 'Karimov Vali Akbarovich', 'Guruh': '101-26' },

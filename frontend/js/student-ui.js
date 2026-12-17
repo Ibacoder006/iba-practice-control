@@ -10,7 +10,12 @@ window.IBA_STUDENT_UI = (function () {
   let lastResultBanner = null;
   let isFaceBusy = false;
 
-  async function loadAndRender() {
+  async function loadAndRender(preloadedData) {
+    if (preloadedData && preloadedData.student) {
+      currentDashboard = preloadedData;
+      render(preloadedData);
+      return;
+    }
     const root = document.getElementById('mainView');
     root.innerHTML = '<div class="student-container"><div class="card" style="text-align:center;padding:40px;">Ma\'lumotlar yuklanmoqda...</div></div>';
     try {
@@ -66,19 +71,9 @@ window.IBA_STUDENT_UI = (function () {
       const isKeldi = next.nextType === 'KELDI';
       actionBlockHtml = `
         <div class="face-cta-card">
-          <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">
-            KEYINGI DAVOMAT BOSQICHI
-          </div>
-          <h2 style="margin:0 0 14px;color:var(--navy-900);">
-            ${isKeldi ? 'Amaliyotga kelishni tasdiqlang' : 'Amaliyotdan ketishni tasdiqlang'}
-          </h2>
           <button class="btn ${isKeldi ? 'btn-keldi' : 'btn-ketdi'} big-face-btn" id="btnSubmitFaceAttendance">
             ${isKeldi ? '🟢 FACE ID — KELDI' : '🔴 FACE ID — KETDI'}
           </button>
-          <div style="margin-top:12px;font-size:12.5px;color:var(--text-muted);">
-            ${pub.gpsEnabled ? '📍 GPS nazorati faol (faqat tasdiqlash vaqtida olinadi)' : '📍 GPS nazorati o‘chirilgan (GPSsiz tasdiqlanadi)'}
-            ${pub.livenessEnabled ? ' • 🛡 Jonli yuz (Liveness) himoyasi faol' : ''}
-          </div>
         </div>
       `;
     } else {
@@ -100,17 +95,12 @@ window.IBA_STUDENT_UI = (function () {
       resultHtml = `
         <div class="result-banner ${isKeldi ? 'keldi' : 'ketdi'}" id="studentResultBanner">
           <div class="result-icon-circle">${isKeldi ? '✓' : '✕'}</div>
-          <h2 style="margin:0;font-size:26px;font-weight:900;">
-            ${isKeldi ? 'YASHIL BELGI — KELDI' : 'QIZIL BELGI — KETDI'}
+          <h2 style="margin:0;font-size:28px;font-weight:900;">
+            ${isKeldi ? 'KELDINGIZ' : 'KETDINGIZ'}
           </h2>
-          <div style="margin-top:6px;font-size:16px;font-weight:700;">${esc(r.fio)} (${esc(r.group)})</div>
+          <div style="margin-top:6px;font-size:15px;font-weight:700;">${esc(r.fio)}</div>
           <div style="margin-top:4px;font-size:14px;opacity:0.95;">
-            📅 ${esc(r.date)} • 🕒 Vaqt: <b>${esc(r.time)}</b>
-            ${r.durationText ? (' • ⏱ Davomiyligi: <b>' + esc(r.durationText) + '</b>') : ''}
-          </div>
-          <div style="margin-top:6px;font-size:13px;opacity:0.9;">
-            ${r.latitude ? ('📍 GPS: ' + esc(r.latitude) + ', ' + esc(r.longitude) + ' • ') : ('📍 GPS: ' + esc(r.gpsStatus) + ' • ')}
-            ${r.telegramSent ? '📨 Telegramga yuborildi' : '✅ Serverda saqlandi (Telegram yuborilmadi)'}
+            🕒 ${esc(r.time)}${r.durationText ? (' • ⏱ ' + esc(r.durationText)) : ''}
           </div>
           ${r.previewDataUrl ? `<img class="result-photo-preview" src="${r.previewDataUrl}" alt="Tasdiqlangan rasm">` : ''}
         </div>
@@ -321,12 +311,15 @@ window.IBA_STUDENT_UI = (function () {
       });
 
       toast(
-        res.record.type === 'KELDI'
-          ? '🟢 KELDI muvaffaqiyatli qayd etildi!'
-          : '🔴 KETDI muvaffaqiyatli qayd etildi!',
+        res.record.type === 'KELDI' ? '🟢 Keldingiz!' : '🔴 Ketdingiz!',
         'success'
       );
-      await loadAndRender();
+      if (res.dashboard) {
+        currentDashboard = res.dashboard;
+        render(res.dashboard);
+      } else {
+        await loadAndRender();
+      }
     } catch (err) {
       toast(err.message, 'error');
       if (btn) {

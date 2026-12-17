@@ -260,9 +260,9 @@ window.IBA_ADMIN_UI = (function () {
       };
       document.getElementById('btnDashRefresh').onclick = applyFilters;
 
-      document.getElementById('btnExportAttendanceExcel').onclick = function () {
+      document.getElementById('btnExportAttendanceExcel').onclick = async function () {
         try {
-          window.IBA_EXCEL.exportAttendanceReport(data.records, data.targetDate);
+          await window.IBA_EXCEL.exportAttendanceReport(data.records, data.targetDate);
           toast('Excel hisobot yuklab olindi.', 'success');
         } catch (err) {
           toast(err.message, 'error');
@@ -448,8 +448,12 @@ window.IBA_ADMIN_UI = (function () {
       `;
 
       if (lastCreatedCredentials.length > 0) {
-        document.getElementById('btnDownloadCredsXlsx').onclick = function () {
-          window.IBA_EXCEL.exportCredentialsExcel(lastCreatedCredentials, 'IBA_Login_Parollar');
+        document.getElementById('btnDownloadCredsXlsx').onclick = async function () {
+          try {
+            await window.IBA_EXCEL.exportCredentialsExcel(lastCreatedCredentials, 'IBA_Login_Parollar');
+          } catch (err) {
+            toast(err.message, 'error');
+          }
         };
         document.getElementById('btnHideCreds').onclick = function () {
           lastCreatedCredentials = [];
@@ -457,8 +461,12 @@ window.IBA_ADMIN_UI = (function () {
         };
       }
 
-      document.getElementById('btnDownloadSampleXlsx').onclick = function () {
-        window.IBA_EXCEL.downloadSampleImportTemplate();
+      document.getElementById('btnDownloadSampleXlsx').onclick = async function () {
+        try {
+          await window.IBA_EXCEL.downloadSampleImportTemplate();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       };
 
       document.getElementById('btnRegisterBatchText').onclick = async function () {
@@ -881,8 +889,16 @@ window.IBA_ADMIN_UI = (function () {
         }
       };
 
-      document.getElementById('btnSaveSettings').onclick = saveAllSettings;
-      document.getElementById('btnSaveTelegram').onclick = saveAllSettings;
+      document.getElementById('btnSaveSettings').onclick = function () { return saveAllSettings(false); };
+      document.getElementById('btnSaveTelegram').onclick = function () {
+        const tgCheckbox = document.getElementById('setTelegramEnabled');
+        const hasAdminId = Boolean(document.getElementById('setTelegramAdminId').value.trim());
+        const hasNewTok = Boolean(document.getElementById('setTelegramToken').value.trim());
+        if (tgCheckbox && !tgCheckbox.checked && hasAdminId && (hasNewTok || s.telegramTokenConfigured)) {
+          tgCheckbox.checked = true;
+        }
+        return saveAllSettings(false);
+      };
 
       document.getElementById('btnTestTelegram').onclick = async function () {
         try {

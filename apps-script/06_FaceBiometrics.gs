@@ -137,17 +137,16 @@ function verifyStudentFaceAndLiveness_(student, liveDescriptorRaw, livenessProof
     throw new Error('FACE_NOT_REGISTERED: Yaroqli biometrik shablon topilmadi.');
   }
 
-  // 1. Liveness detection server tekshiruvi (ko'z pirpiratish + bosh burish + jonli kadr harakati)
+  // 1. Liveness detection server tekshiruvi (chapga yoki o'ngga bosh burish + jonli kadr harakati)
   if (settings.LIVENESS_ENABLED) {
     if (!livenessProof || livenessProof.passed !== true) {
       throw new Error('LIVENESS_FAILED: Haqiqiy inson tekshiruvi (Liveness Detection) tasdiqlanmadi. Rasm yoki ekran orqali kirish taqiqlangan.');
     }
     const frames = Number(livenessProof.framesAnalyzed || 0);
-    const hasBlinkOrMouth = Boolean(livenessProof.blinkDetected || livenessProof.mouthActionDetected);
     const hasTurn = Boolean(livenessProof.headTurnDetected);
     const motionVar = Number(livenessProof.frameMotionVariance || 0);
-    if (frames < 6 || !hasBlinkOrMouth || !hasTurn || motionVar <= 0) {
-      throw new Error('LIVENESS_FAILED: Jonli tekshiruv to‘liq bajarilmadi (ko‘z pirpiratish va bosh burish talab etiladi).');
+    if (frames < 4 || !hasTurn || motionVar <= 0) {
+      throw new Error('LIVENESS_FAILED: Jonli tekshiruv bajarilmadi (boshingizni chapga yoki o‘ngga burish talab etiladi).');
     }
   }
 

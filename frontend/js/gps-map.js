@@ -5,8 +5,33 @@
 window.IBA_GPS_MAP = (function () {
   let googleMapsLoadedKey = '';
   let googleMapsPromise = null;
+  let leafletPromise = null;
   let leafletInstance = null;
   let googleMapInstance = null;
+
+  function ensureLeafletLoaded() {
+    if (typeof L !== 'undefined') return Promise.resolve();
+    if (leafletPromise) return leafletPromise;
+    leafletPromise = new Promise(function (resolve, reject) {
+      if (!document.querySelector('link[data-iba-leaflet]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        link.setAttribute('data-iba-leaflet', '1');
+        document.head.appendChild(link);
+      }
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.async = true;
+      script.onload = function () { resolve(); };
+      script.onerror = function () {
+        leafletPromise = null;
+        reject(new Error('Xarita kutubxonasi yuklanmadi.'));
+      };
+      document.head.appendChild(script);
+    });
+    return leafletPromise;
+  }
 
   function captureOnDemandGps(gpsEnabled) {
     if (!gpsEnabled) {
@@ -190,6 +215,12 @@ window.IBA_GPS_MAP = (function () {
     }
 
     // 2. Bepul interaktiv Leaflet xaritasi + Google Maps havolalari
+    try {
+      await ensureLeafletLoaded();
+    } catch (e) {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
     if (typeof L === 'undefined') {
       container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
       return { engine: 'NONE', count: 0 };

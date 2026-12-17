@@ -146,7 +146,7 @@ window.IBA_FACE = (function () {
   }
 
   function captureHighQualityJpeg(videoEl) {
-    const maxW = 960;
+    const maxW = 720;
     const vw = videoEl.videoWidth || 640;
     const vh = videoEl.videoHeight || 480;
     const scale = vw > maxW ? (maxW / vw) : 1;
@@ -157,9 +157,8 @@ window.IBA_FACE = (function () {
     canvas.width = cw;
     canvas.height = ch;
     const ctx = canvas.getContext('2d');
-    // Saqlanadigan rasm tabiiy (ko'zgusiz) yo'nalishda bo'lishi uchun to'g'ridan-to'g'ri chizamiz
     ctx.drawImage(videoEl, 0, 0, cw, ch);
-    return canvas.toDataURL('image/jpeg', 0.92);
+    return canvas.toDataURL('image/jpeg', 0.84);
   }
 
   function drawOverlay(canvasEl, videoEl, geo) {
@@ -322,15 +321,15 @@ window.IBA_FACE = (function () {
       };
 
       try {
-        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
-        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
-        if (sessionId !== activeSessionId) return;
-        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
-        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        statusPill.textContent = 'Kamera va Face ID tayyorlanmoqda...';
+        await Promise.all([
+          withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.'),
+          ensureModelsLoaded(function (msg) { statusPill.textContent = msg; })
+        ]);
         if (sessionId !== activeSessionId) return;
         statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
 
-        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
         const offscreen = document.createElement('canvas');
         let prevLuma = null;
 
@@ -504,29 +503,24 @@ window.IBA_FACE = (function () {
       };
 
       try {
-        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
-        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
-        if (sessionId !== activeSessionId) return;
-        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
-        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        statusPill.textContent = 'Kamera va Face ID tayyorlanmoqda...';
+        await Promise.all([
+          withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.'),
+          ensureModelsLoaded(function (msg) { statusPill.textContent = msg; })
+        ]);
         if (sessionId !== activeSessionId) return;
         statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
 
-        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
         const offscreen = document.createElement('canvas');
         let prevLuma = null;
 
-        // 2-bosqichli kuchaytirilgan liveness sinovi: Ko'z pirpiratish + Tasodifiy bosh burish
+        // Faqat chapga yoki o'ngga bosh burish orqali tezkor jonlilik tekshiruvi
         const turnDirections = ['TURN_LEFT', 'TURN_RIGHT'];
         const chosenTurn = turnDirections[Math.floor(Math.random() * turnDirections.length)];
 
         let framesAnalyzed = 0;
         let motionSamples = [];
-        let earHistory = [];
-        let blinkDipDetected = false;
-        let blinkDetected = false;
-        let mouthOpenDetected = false;
-        let mouthActionDetected = false;
         let headTurnDetected = false;
         let challengePassed = !livenessEnabled;
         let straightHold = 0;
@@ -534,9 +528,9 @@ window.IBA_FACE = (function () {
 
         async function tick() {
           if (sessionId !== activeSessionId) return;
-          if (Date.now() - startTime > 55000) {
+          if (Date.now() - startTime > 45000) {
             closeModalDOM();
-            reject(new Error('Tekshiruv vaqti tugadi (55 soniya). Qayta urinib ko‘ring.'));
+            reject(new Error('Tekshiruv vaqti tugadi (45 soniya). Qayta urinib ko‘ring.'));
             return;
           }
 
@@ -547,7 +541,6 @@ window.IBA_FACE = (function () {
               motionSamples.push(frameStats.motionDiff);
             }
 
-            // Liveness bosqichida tezkor 20+ FPS landmark aniqlash
             const det = await faceapi
               .detectSingleFace(videoEl, detectorOpts)
               .withFaceLandmarks();
@@ -557,8 +550,8 @@ window.IBA_FACE = (function () {
             if (!det) {
               ringEl.className = 'scanner-ring warn';
               drawOverlay(canvasEl, videoEl, null);
-              statusPill.textContent = 'Yuz topilmadi. Kameraga to‘g‘ri qarang.';
-              activeLoopTimer = setTimeout(tick, 80);
+              statusPill.textContent = 'Yuz topilmadi. Kameraga qarang.';
+              activeLoopTimer = setTimeout(tick, 70);
               return;
             }
 
@@ -568,95 +561,54 @@ window.IBA_FACE = (function () {
             if (frameStats.avgBrightness < 28) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yorug‘lik juda past. Yorug‘roq joyga o‘ting.';
-              activeLoopTimer = setTimeout(tick, 100);
+              activeLoopTimer = setTimeout(tick, 90);
               return;
             }
             if (geo.widthRatio < 0.12) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yuzingizni kameraga yaqinroq tuting.';
-              activeLoopTimer = setTimeout(tick, 80);
+              activeLoopTimer = setTimeout(tick, 70);
               return;
             }
 
             framesAnalyzed += 1;
-            earHistory.push(geo.ear);
-            if (earHistory.length > 35) earHistory.shift();
-
-            // Moslashuvchan ko'z pirpiratish (barqaror baseline o'rtacha EAR bilan)
-            if (earHistory.length >= 3) {
-              const sortedEar = earHistory.slice().sort(function (a, b) { return a - b; });
-              // Yuqori 50% kadrlarning o'rtachasi (ochiq ko'z bazasi, tasodifiy sakrashlarsiz)
-              const topSlice = sortedEar.slice(Math.floor(sortedEar.length / 2));
-              const baselineEar = topSlice.reduce(function (s, v) { return s + v; }, 0) / topSlice.length;
-              const closeThresh = Math.max(0.17, Math.min(0.255, baselineEar * 0.90));
-              const openThresh = Math.max(0.19, baselineEar * 0.94);
-              if (geo.ear <= closeThresh) {
-                blinkDipDetected = true;
-              }
-              if (blinkDipDetected && geo.ear >= openThresh) {
-                blinkDetected = true;
-              }
-            }
-
-            // Og'iz ochib-yopish qo'shimcha jonlilik signali (10 soniyadan keyin fallback sifatida)
-            if (geo.mar >= 0.28) {
-              mouthOpenDetected = true;
-            }
-            if (mouthOpenDetected && geo.mar <= 0.18) {
-              mouthActionDetected = true;
-            }
-
-            const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
-            const step1Passed = blinkDetected || (elapsedSec >= 10 && mouthActionDetected);
 
             if (!challengePassed) {
               ringEl.className = 'scanner-ring';
-              if (!step1Passed) {
-                if (blinkDipDetected) {
-                  statusPill.textContent = '1/2 Jonlilik: Ko‘z yumilishi sezildi ✓ Endi oching!';
-                  subHint.textContent = 'Ko‘zingizni oching — keyingi bosqichga o‘tiladi';
-                } else {
-                  statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni 1 soniya yumib oching';
-                  subHint.textContent = elapsedSec >= 7
-                    ? 'Ko‘zingizni sekin yumib oching (yoki og‘zingizni ochib yoping)'
-                    : 'Rasm va ekran orqali kirishga qarshi himoya faol';
+              if (chosenTurn === 'TURN_LEFT') {
+                statusPill.textContent = '⬅️ Boshingizni biroz CHAPGA buring';
+                subHint.textContent = 'So‘ng kameraga to‘g‘ri qarang';
+                if (geo.yawRatio <= -0.085 && framesAnalyzed >= 4) {
+                  headTurnDetected = true;
+                  challengePassed = true;
                 }
-              } else if (!headTurnDetected) {
-                if (chosenTurn === 'TURN_LEFT') {
-                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz CHAPGA buring';
-                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni chapga buring';
-                  if (geo.yawRatio <= -0.09 && framesAnalyzed >= 6) {
-                    headTurnDetected = true;
-                    challengePassed = true;
-                  }
-                } else {
-                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz O‘NGGA buring';
-                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni o‘ngga buring';
-                  if (geo.yawRatio >= 0.09 && framesAnalyzed >= 6) {
-                    headTurnDetected = true;
-                    challengePassed = true;
-                  }
+              } else {
+                statusPill.textContent = '➡️ Boshingizni biroz O‘NGGA buring';
+                subHint.textContent = 'So‘ng kameraga to‘g‘ri qarang';
+                if (geo.yawRatio >= 0.085 && framesAnalyzed >= 4) {
+                  headTurnDetected = true;
+                  challengePassed = true;
                 }
               }
-              activeLoopTimer = setTimeout(tick, 65);
+              activeLoopTimer = setTimeout(tick, 60);
               return;
             }
 
-            // Challenge o'tgandan so'ng to'g'ri frontal kadr olish va 128-o'lchamli deskriptorni hisoblash
-            if (Math.abs(geo.yawRatio) <= 0.12 && geo.score >= 0.50) {
+            // Bosh burilgandan so'ng to'g'ri frontal kadr olish
+            if (Math.abs(geo.yawRatio) <= 0.13 && geo.score >= 0.50) {
               straightHold += 1;
               ringEl.className = 'scanner-ring ready';
               statusPill.textContent = 'Tasdiqlanmoqda... Qimirlamang';
-              subHint.textContent = 'Yuqori sifatli kadr va yuz shabloni olinmoqda...';
+              subHint.textContent = 'Kadr olinmoqda...';
 
-              if (straightHold >= 2 && framesAnalyzed >= 6) {
+              if (straightHold >= 1 && framesAnalyzed >= 4) {
                 const avgMotion = motionSamples.length > 0
                   ? motionSamples.reduce(function (a, b) { return a + b; }, 0) / motionSamples.length
                   : 0;
 
-                if (livenessEnabled && avgMotion < 0.15) {
+                if (livenessEnabled && avgMotion < 0.12) {
                   closeModalDOM();
-                  reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi (statik rasm rad etildi).'));
+                  reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi.'));
                   return;
                 }
 
@@ -666,8 +618,8 @@ window.IBA_FACE = (function () {
                   .withFaceDescriptor();
                 if (sessionId !== activeSessionId) return;
                 if (!fullDet || !fullDet.descriptor) {
-                  straightHold = 1;
-                  activeLoopTimer = setTimeout(tick, 80);
+                  straightHold = 0;
+                  activeLoopTimer = setTimeout(tick, 70);
                   return;
                 }
 
@@ -680,10 +632,8 @@ window.IBA_FACE = (function () {
                   photoBase64: photoBase64,
                   liveness: {
                     passed: true,
-                    challengeType: (blinkDetected ? 'BLINK+' : 'MOUTH+') + chosenTurn,
+                    challengeType: chosenTurn,
                     challengeMatched: true,
-                    blinkDetected: blinkDetected,
-                    mouthActionDetected: mouthActionDetected,
                     headTurnDetected: headTurnDetected,
                     framesAnalyzed: framesAnalyzed,
                     frameMotionVariance: Math.round(avgMotion * 1000) / 1000

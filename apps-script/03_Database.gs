@@ -2,7 +2,18 @@
  * IBA PRACTICE CONTROL — Google Sheets ma'lumotlar bazasi va Google Drive saqlash qatlami
  */
 
+let _cachedSs = null;
+
+function getScriptCacheSafe_() {
+  try {
+    return typeof CacheService !== 'undefined' ? CacheService.getScriptCache() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function getSpreadsheet_() {
+  if (_cachedSs) return _cachedSs;
   let ss = null;
   try {
     ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -18,6 +29,7 @@ function getSpreadsheet_() {
   if (!ss) {
     throw new Error('DB_NOT_INITIALIZED: Ma\'lumotlar bazasi topilmadi. Avval SETUP_SYSTEM() funksiyasini ishga tushiring.');
   }
+  _cachedSs = ss;
   return ss;
 }
 
@@ -168,6 +180,14 @@ function findStudentByLogin_(login) {
 }
 
 function getSettings_() {
+  const cache = getScriptCacheSafe_();
+  if (cache) {
+    try {
+      const cachedJson = cache.get('IBA_SETTINGS_V1');
+      if (cachedJson) return JSON.parse(cachedJson);
+    } catch (e) {}
+  }
+
   const rows = readAllRows_(APP_CONFIG.SHEETS.SETTINGS);
   const def = APP_CONFIG.DEFAULT_SETTINGS;
   const row = rows[0] || {};
@@ -177,7 +197,7 @@ function getSettings_() {
     return String(v).trim().toUpperCase() === 'TRUE' || String(v).trim() === '1';
   };
   const threshold = parseFloat(row.FACE_MATCH_THRESHOLD);
-  return {
+  const result = {
     GPS_ENABLED: toBool(row.GPS_ENABLED, def.GPS_ENABLED),
     TELEGRAM_ENABLED: toBool(row.TELEGRAM_ENABLED, def.TELEGRAM_ENABLED),
     TELEGRAM_ADMIN_ID: String(row.TELEGRAM_ADMIN_ID || '').trim(),
@@ -186,6 +206,10 @@ function getSettings_() {
     REENTRY_POLICY: String(row.REENTRY_POLICY || def.REENTRY_POLICY).trim() || 'SINGLE_CYCLE',
     GOOGLE_MAPS_API_KEY: String(row.GOOGLE_MAPS_API_KEY || '').trim()
   };
+  if (cache) {
+    try { cache.put('IBA_SETTINGS_V1', JSON.stringify(result), 300); } catch (e) {}
+  }
+  return result;
 }
 
 function saveSettings_(newSettings) {
@@ -215,6 +239,10 @@ function saveSettings_(newSettings) {
     appendRows_(APP_CONFIG.SHEETS.SETTINGS, [valuesObj]);
   } else {
     updateRowByIndex_(APP_CONFIG.SHEETS.SETTINGS, 2, valuesObj);
+  }
+  const cache = getScriptCacheSafe_();
+  if (cache) {
+    try { cache.remove('IBA_SETTINGS_V1'); } catch (e) {}
   }
   return merged;
 }
@@ -266,9 +294,23 @@ function getOrCreateRootPhotoFolder_() {
 
 function getOrCreateSubFolder_(parentFolder, name) {
   const safeName = String(name || 'OTHER').replace(/[\\/:*?"<>|]/g, '_');
+  const cache = getScriptCacheSafe_();
+  const cacheKey = 'FLD_' + parentFolder.getId() + '_' + safeName;
+  if (cache) {
+    try {
+      const cachedId = cache.get(cacheKey);
+      if (cachedId) {
+        const cf = DriveApp.getFolderById(cachedId);
+        if (cf && !cf.isTrashed()) return cf;
+      }
+    } catch (e) {}
+  }
   const iter = parentFolder.getFoldersByName(safeName);
-  if (iter.hasNext()) return iter.next();
-  return parentFolder.createFolder(safeName);
+  const sub = iter.hasNext() ? iter.next() : parentFolder.createFolder(safeName);
+  if (cache) {
+    try { cache.put(cacheKey, sub.getId(), 21600); } catch (e) {}
+  }
+  return sub;
 }
 
 /**
@@ -291,10 +333,8 @@ function savePrivatePhotoToDrive_(photoBlob, subPathParts) {
       current = getOrCreateSubFolder_(current, subPathParts[i]);
     }
   }
+  // Root papka PRIVATE bo'lgani uchun ichki fayllar avtomatik yopiq bo'ladi (qo'shimcha RPC shart emas)
   const file = current.createFile(photoBlob);
-  try {
-    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-  } catch (e) {}
   return {
     fileId: file.getId(),
     photoUrl: 'drive://' + file.getId()

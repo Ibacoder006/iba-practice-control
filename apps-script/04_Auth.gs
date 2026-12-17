@@ -80,6 +80,7 @@ function loginUser_(payload) {
     group: student.GROUP
   });
 
+  const settings = getSettings_();
   return {
     token: token,
     user: {
@@ -93,7 +94,8 @@ function loginUser_(payload) {
       hasConsent: Boolean(String(student.CONSENT_AT || '').trim()),
       refPhotoId: String(student.REF_PHOTO_ID || '')
     },
-    publicSettings: getPublicSettings_()
+    publicSettings: getPublicSettings_(settings),
+    initialDashboard: buildStudentDashboardData_(student, settings)
   };
 }
 
@@ -126,7 +128,8 @@ function getSessionProfile_(token) {
       hasConsent: Boolean(String(student.CONSENT_AT || '').trim()),
       refPhotoId: String(student.REF_PHOTO_ID || '')
     },
-    publicSettings: getPublicSettings_(settings)
+    publicSettings: getPublicSettings_(settings),
+    initialDashboard: buildStudentDashboardData_(student, settings)
   };
 }
 

@@ -4,13 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IBA PRACTICE CONTROL — Face ID Davomat Tizimi</title>
-
-  <!-- Fonts & Leaflet Map CSS -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-
   <style>
 /* ==========================================================================
    IBA PRACTICE CONTROL — Professional Medical-Tech UI Stylesheet
@@ -980,10 +973,8 @@ tbody tr:hover {
   <div id="appRoot"></div>
   <div class="toast-container" id="toastContainer"></div>
 
-  <!-- External & Bundled Libraries: face-api.js (local fast bundle), SheetJS (xlsx), Leaflet -->
+  <!-- Tezkor lokal Face ID kutubxonasi (Excel va Xarita esa kerak bo'lganda dinamik yuklanadi) -->
   <script src="https://unpkg.com/@vladmandic/face-api@1/dist/face-api.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <!-- App Modules -->
   <script>
@@ -1335,7 +1326,7 @@ window.IBA_FACE = (function () {
   }
 
   function captureHighQualityJpeg(videoEl) {
-    const maxW = 960;
+    const maxW = 720;
     const vw = videoEl.videoWidth || 640;
     const vh = videoEl.videoHeight || 480;
     const scale = vw > maxW ? (maxW / vw) : 1;
@@ -1346,9 +1337,8 @@ window.IBA_FACE = (function () {
     canvas.width = cw;
     canvas.height = ch;
     const ctx = canvas.getContext('2d');
-    // Saqlanadigan rasm tabiiy (ko'zgusiz) yo'nalishda bo'lishi uchun to'g'ridan-to'g'ri chizamiz
     ctx.drawImage(videoEl, 0, 0, cw, ch);
-    return canvas.toDataURL('image/jpeg', 0.92);
+    return canvas.toDataURL('image/jpeg', 0.84);
   }
 
   function drawOverlay(canvasEl, videoEl, geo) {
@@ -1511,15 +1501,15 @@ window.IBA_FACE = (function () {
       };
 
       try {
-        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
-        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
-        if (sessionId !== activeSessionId) return;
-        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
-        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        statusPill.textContent = 'Kamera va Face ID tayyorlanmoqda...';
+        await Promise.all([
+          withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.'),
+          ensureModelsLoaded(function (msg) { statusPill.textContent = msg; })
+        ]);
         if (sessionId !== activeSessionId) return;
         statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
 
-        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
         const offscreen = document.createElement('canvas');
         let prevLuma = null;
 
@@ -1693,29 +1683,24 @@ window.IBA_FACE = (function () {
       };
 
       try {
-        statusPill.textContent = '1/2: Kamera ruxsati so‘ralmoqda (Allow / Ruxsat bering)...';
-        await withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.');
-        if (sessionId !== activeSessionId) return;
-        statusPill.textContent = '2/2: Face ID neyron modellari yuklanmoqda...';
-        await ensureModelsLoaded(function (msg) { statusPill.textContent = msg; });
+        statusPill.textContent = 'Kamera va Face ID tayyorlanmoqda...';
+        await Promise.all([
+          withTimeout(openCameraStream(videoEl), 25000, 'Kamera ruxsati berilmadi yoki kamera javob bermadi.'),
+          ensureModelsLoaded(function (msg) { statusPill.textContent = msg; })
+        ]);
         if (sessionId !== activeSessionId) return;
         statusPill.textContent = 'Face ID tayyor! Yuz qidirilmoqda...';
 
-        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+        const detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
         const offscreen = document.createElement('canvas');
         let prevLuma = null;
 
-        // 2-bosqichli kuchaytirilgan liveness sinovi: Ko'z pirpiratish + Tasodifiy bosh burish
+        // Faqat chapga yoki o'ngga bosh burish orqali tezkor jonlilik tekshiruvi
         const turnDirections = ['TURN_LEFT', 'TURN_RIGHT'];
         const chosenTurn = turnDirections[Math.floor(Math.random() * turnDirections.length)];
 
         let framesAnalyzed = 0;
         let motionSamples = [];
-        let earHistory = [];
-        let blinkDipDetected = false;
-        let blinkDetected = false;
-        let mouthOpenDetected = false;
-        let mouthActionDetected = false;
         let headTurnDetected = false;
         let challengePassed = !livenessEnabled;
         let straightHold = 0;
@@ -1723,9 +1708,9 @@ window.IBA_FACE = (function () {
 
         async function tick() {
           if (sessionId !== activeSessionId) return;
-          if (Date.now() - startTime > 55000) {
+          if (Date.now() - startTime > 45000) {
             closeModalDOM();
-            reject(new Error('Tekshiruv vaqti tugadi (55 soniya). Qayta urinib ko‘ring.'));
+            reject(new Error('Tekshiruv vaqti tugadi (45 soniya). Qayta urinib ko‘ring.'));
             return;
           }
 
@@ -1736,7 +1721,6 @@ window.IBA_FACE = (function () {
               motionSamples.push(frameStats.motionDiff);
             }
 
-            // Liveness bosqichida tezkor 20+ FPS landmark aniqlash
             const det = await faceapi
               .detectSingleFace(videoEl, detectorOpts)
               .withFaceLandmarks();
@@ -1746,8 +1730,8 @@ window.IBA_FACE = (function () {
             if (!det) {
               ringEl.className = 'scanner-ring warn';
               drawOverlay(canvasEl, videoEl, null);
-              statusPill.textContent = 'Yuz topilmadi. Kameraga to‘g‘ri qarang.';
-              activeLoopTimer = setTimeout(tick, 80);
+              statusPill.textContent = 'Yuz topilmadi. Kameraga qarang.';
+              activeLoopTimer = setTimeout(tick, 70);
               return;
             }
 
@@ -1757,95 +1741,54 @@ window.IBA_FACE = (function () {
             if (frameStats.avgBrightness < 28) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yorug‘lik juda past. Yorug‘roq joyga o‘ting.';
-              activeLoopTimer = setTimeout(tick, 100);
+              activeLoopTimer = setTimeout(tick, 90);
               return;
             }
             if (geo.widthRatio < 0.12) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yuzingizni kameraga yaqinroq tuting.';
-              activeLoopTimer = setTimeout(tick, 80);
+              activeLoopTimer = setTimeout(tick, 70);
               return;
             }
 
             framesAnalyzed += 1;
-            earHistory.push(geo.ear);
-            if (earHistory.length > 35) earHistory.shift();
-
-            // Moslashuvchan ko'z pirpiratish (barqaror baseline o'rtacha EAR bilan)
-            if (earHistory.length >= 3) {
-              const sortedEar = earHistory.slice().sort(function (a, b) { return a - b; });
-              // Yuqori 50% kadrlarning o'rtachasi (ochiq ko'z bazasi, tasodifiy sakrashlarsiz)
-              const topSlice = sortedEar.slice(Math.floor(sortedEar.length / 2));
-              const baselineEar = topSlice.reduce(function (s, v) { return s + v; }, 0) / topSlice.length;
-              const closeThresh = Math.max(0.17, Math.min(0.255, baselineEar * 0.90));
-              const openThresh = Math.max(0.19, baselineEar * 0.94);
-              if (geo.ear <= closeThresh) {
-                blinkDipDetected = true;
-              }
-              if (blinkDipDetected && geo.ear >= openThresh) {
-                blinkDetected = true;
-              }
-            }
-
-            // Og'iz ochib-yopish qo'shimcha jonlilik signali (10 soniyadan keyin fallback sifatida)
-            if (geo.mar >= 0.28) {
-              mouthOpenDetected = true;
-            }
-            if (mouthOpenDetected && geo.mar <= 0.18) {
-              mouthActionDetected = true;
-            }
-
-            const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
-            const step1Passed = blinkDetected || (elapsedSec >= 10 && mouthActionDetected);
 
             if (!challengePassed) {
               ringEl.className = 'scanner-ring';
-              if (!step1Passed) {
-                if (blinkDipDetected) {
-                  statusPill.textContent = '1/2 Jonlilik: Ko‘z yumilishi sezildi ✓ Endi oching!';
-                  subHint.textContent = 'Ko‘zingizni oching — keyingi bosqichga o‘tiladi';
-                } else {
-                  statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni 1 soniya yumib oching';
-                  subHint.textContent = elapsedSec >= 7
-                    ? 'Ko‘zingizni sekin yumib oching (yoki og‘zingizni ochib yoping)'
-                    : 'Rasm va ekran orqali kirishga qarshi himoya faol';
+              if (chosenTurn === 'TURN_LEFT') {
+                statusPill.textContent = '⬅️ Boshingizni biroz CHAPGA buring';
+                subHint.textContent = 'So‘ng kameraga to‘g‘ri qarang';
+                if (geo.yawRatio <= -0.085 && framesAnalyzed >= 4) {
+                  headTurnDetected = true;
+                  challengePassed = true;
                 }
-              } else if (!headTurnDetected) {
-                if (chosenTurn === 'TURN_LEFT') {
-                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz CHAPGA buring';
-                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni chapga buring';
-                  if (geo.yawRatio <= -0.09 && framesAnalyzed >= 6) {
-                    headTurnDetected = true;
-                    challengePassed = true;
-                  }
-                } else {
-                  statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz O‘NGGA buring';
-                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni o‘ngga buring';
-                  if (geo.yawRatio >= 0.09 && framesAnalyzed >= 6) {
-                    headTurnDetected = true;
-                    challengePassed = true;
-                  }
+              } else {
+                statusPill.textContent = '➡️ Boshingizni biroz O‘NGGA buring';
+                subHint.textContent = 'So‘ng kameraga to‘g‘ri qarang';
+                if (geo.yawRatio >= 0.085 && framesAnalyzed >= 4) {
+                  headTurnDetected = true;
+                  challengePassed = true;
                 }
               }
-              activeLoopTimer = setTimeout(tick, 65);
+              activeLoopTimer = setTimeout(tick, 60);
               return;
             }
 
-            // Challenge o'tgandan so'ng to'g'ri frontal kadr olish va 128-o'lchamli deskriptorni hisoblash
-            if (Math.abs(geo.yawRatio) <= 0.12 && geo.score >= 0.50) {
+            // Bosh burilgandan so'ng to'g'ri frontal kadr olish
+            if (Math.abs(geo.yawRatio) <= 0.13 && geo.score >= 0.50) {
               straightHold += 1;
               ringEl.className = 'scanner-ring ready';
               statusPill.textContent = 'Tasdiqlanmoqda... Qimirlamang';
-              subHint.textContent = 'Yuqori sifatli kadr va yuz shabloni olinmoqda...';
+              subHint.textContent = 'Kadr olinmoqda...';
 
-              if (straightHold >= 2 && framesAnalyzed >= 6) {
+              if (straightHold >= 1 && framesAnalyzed >= 4) {
                 const avgMotion = motionSamples.length > 0
                   ? motionSamples.reduce(function (a, b) { return a + b; }, 0) / motionSamples.length
                   : 0;
 
-                if (livenessEnabled && avgMotion < 0.15) {
+                if (livenessEnabled && avgMotion < 0.12) {
                   closeModalDOM();
-                  reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi (statik rasm rad etildi).'));
+                  reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi.'));
                   return;
                 }
 
@@ -1855,8 +1798,8 @@ window.IBA_FACE = (function () {
                   .withFaceDescriptor();
                 if (sessionId !== activeSessionId) return;
                 if (!fullDet || !fullDet.descriptor) {
-                  straightHold = 1;
-                  activeLoopTimer = setTimeout(tick, 80);
+                  straightHold = 0;
+                  activeLoopTimer = setTimeout(tick, 70);
                   return;
                 }
 
@@ -1869,10 +1812,8 @@ window.IBA_FACE = (function () {
                   photoBase64: photoBase64,
                   liveness: {
                     passed: true,
-                    challengeType: (blinkDetected ? 'BLINK+' : 'MOUTH+') + chosenTurn,
+                    challengeType: chosenTurn,
                     challengeMatched: true,
-                    blinkDetected: blinkDetected,
-                    mouthActionDetected: mouthActionDetected,
                     headTurnDetected: headTurnDetected,
                     framesAnalyzed: framesAnalyzed,
                     frameMotionVariance: Math.round(avgMotion * 1000) / 1000
@@ -1919,8 +1860,33 @@ window.IBA_FACE = (function () {
 window.IBA_GPS_MAP = (function () {
   let googleMapsLoadedKey = '';
   let googleMapsPromise = null;
+  let leafletPromise = null;
   let leafletInstance = null;
   let googleMapInstance = null;
+
+  function ensureLeafletLoaded() {
+    if (typeof L !== 'undefined') return Promise.resolve();
+    if (leafletPromise) return leafletPromise;
+    leafletPromise = new Promise(function (resolve, reject) {
+      if (!document.querySelector('link[data-iba-leaflet]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        link.setAttribute('data-iba-leaflet', '1');
+        document.head.appendChild(link);
+      }
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.async = true;
+      script.onload = function () { resolve(); };
+      script.onerror = function () {
+        leafletPromise = null;
+        reject(new Error('Xarita kutubxonasi yuklanmadi.'));
+      };
+      document.head.appendChild(script);
+    });
+    return leafletPromise;
+  }
 
   function captureOnDemandGps(gpsEnabled) {
     if (!gpsEnabled) {
@@ -2104,6 +2070,12 @@ window.IBA_GPS_MAP = (function () {
     }
 
     // 2. Bepul interaktiv Leaflet xaritasi + Google Maps havolalari
+    try {
+      await ensureLeafletLoaded();
+    } catch (e) {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
     if (typeof L === 'undefined') {
       container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
       return { engine: 'NONE', count: 0 };
@@ -2163,17 +2135,40 @@ window.IBA_GPS_MAP = (function () {
  */
 
 window.IBA_EXCEL = (function () {
-  function requireXlsx() {
-    if (typeof XLSX === 'undefined') {
-      throw new Error('Excel kutubxonasi (SheetJS) yuklanmadi. Internet ulanishini tekshiring.');
-    }
+  let xlsxLoadPromise = null;
+
+  function ensureXlsxLoaded() {
+    if (typeof XLSX !== 'undefined') return Promise.resolve();
+    if (xlsxLoadPromise) return xlsxLoadPromise;
+    xlsxLoadPromise = new Promise(function (resolve, reject) {
+      const urls = [
+        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (idx >= urls.length) {
+          xlsxLoadPromise = null;
+          reject(new Error('Excel kutubxonasi (SheetJS) yuklanmadi.'));
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx++];
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { tryNext(); };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    });
+    return xlsxLoadPromise;
   }
 
   /**
    * Excel (.xlsx, .xls, .csv) fayldan talabalar ro'yxatini o'qish
    */
-  function parseStudentsFile(file, fallbackGroup) {
-    requireXlsx();
+  async function parseStudentsFile(file, fallbackGroup) {
+    await ensureXlsxLoaded();
     return new Promise(function (resolve, reject) {
       const reader = new FileReader();
       reader.onload = function (e) {
@@ -2244,8 +2239,8 @@ window.IBA_EXCEL = (function () {
   /**
    * Login va parollarni Excel formatida yuklab olish
    */
-  function exportCredentialsExcel(credentials, filenamePrefix) {
-    requireXlsx();
+  async function exportCredentialsExcel(credentials, filenamePrefix) {
+    await ensureXlsxLoaded();
     if (!credentials || credentials.length === 0) {
       throw new Error('Eksport qilish uchun ma\'lumot yo\'q.');
     }
@@ -2277,8 +2272,8 @@ window.IBA_EXCEL = (function () {
   /**
    * Davomat hisobotini Excel formatida yuklab olish
    */
-  function exportAttendanceReport(records, targetDate) {
-    requireXlsx();
+  async function exportAttendanceReport(records, targetDate) {
+    await ensureXlsxLoaded();
     if (!records || records.length === 0) {
       throw new Error('Yuklab olish uchun davomat yozuvlari topilmadi.');
     }
@@ -2312,8 +2307,8 @@ window.IBA_EXCEL = (function () {
     XLSX.writeFile(wb, 'IBA_Davomat_Hisoboti_' + (targetDate || window.IBA_UTILS.todayIsoDate()) + '.xlsx');
   }
 
-  function downloadSampleImportTemplate() {
-    requireXlsx();
+  async function downloadSampleImportTemplate() {
+    await ensureXlsxLoaded();
     const sample = [
       { 'F.I.O.': 'Aliyev Ali Valiyevich', 'Guruh': '101-26' },
       { 'F.I.O.': 'Karimov Vali Akbarovich', 'Guruh': '101-26' },
@@ -2348,7 +2343,12 @@ window.IBA_STUDENT_UI = (function () {
   let lastResultBanner = null;
   let isFaceBusy = false;
 
-  async function loadAndRender() {
+  async function loadAndRender(preloadedData) {
+    if (preloadedData && preloadedData.student) {
+      currentDashboard = preloadedData;
+      render(preloadedData);
+      return;
+    }
     const root = document.getElementById('mainView');
     root.innerHTML = '<div class="student-container"><div class="card" style="text-align:center;padding:40px;">Ma\'lumotlar yuklanmoqda...</div></div>';
     try {
@@ -2404,19 +2404,9 @@ window.IBA_STUDENT_UI = (function () {
       const isKeldi = next.nextType === 'KELDI';
       actionBlockHtml = `
         <div class="face-cta-card">
-          <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">
-            KEYINGI DAVOMAT BOSQICHI
-          </div>
-          <h2 style="margin:0 0 14px;color:var(--navy-900);">
-            ${isKeldi ? 'Amaliyotga kelishni tasdiqlang' : 'Amaliyotdan ketishni tasdiqlang'}
-          </h2>
           <button class="btn ${isKeldi ? 'btn-keldi' : 'btn-ketdi'} big-face-btn" id="btnSubmitFaceAttendance">
             ${isKeldi ? '🟢 FACE ID — KELDI' : '🔴 FACE ID — KETDI'}
           </button>
-          <div style="margin-top:12px;font-size:12.5px;color:var(--text-muted);">
-            ${pub.gpsEnabled ? '📍 GPS nazorati faol (faqat tasdiqlash vaqtida olinadi)' : '📍 GPS nazorati o‘chirilgan (GPSsiz tasdiqlanadi)'}
-            ${pub.livenessEnabled ? ' • 🛡 Jonli yuz (Liveness) himoyasi faol' : ''}
-          </div>
         </div>
       `;
     } else {
@@ -2438,17 +2428,12 @@ window.IBA_STUDENT_UI = (function () {
       resultHtml = `
         <div class="result-banner ${isKeldi ? 'keldi' : 'ketdi'}" id="studentResultBanner">
           <div class="result-icon-circle">${isKeldi ? '✓' : '✕'}</div>
-          <h2 style="margin:0;font-size:26px;font-weight:900;">
-            ${isKeldi ? 'YASHIL BELGI — KELDI' : 'QIZIL BELGI — KETDI'}
+          <h2 style="margin:0;font-size:28px;font-weight:900;">
+            ${isKeldi ? 'KELDINGIZ' : 'KETDINGIZ'}
           </h2>
-          <div style="margin-top:6px;font-size:16px;font-weight:700;">${esc(r.fio)} (${esc(r.group)})</div>
+          <div style="margin-top:6px;font-size:15px;font-weight:700;">${esc(r.fio)}</div>
           <div style="margin-top:4px;font-size:14px;opacity:0.95;">
-            📅 ${esc(r.date)} • 🕒 Vaqt: <b>${esc(r.time)}</b>
-            ${r.durationText ? (' • ⏱ Davomiyligi: <b>' + esc(r.durationText) + '</b>') : ''}
-          </div>
-          <div style="margin-top:6px;font-size:13px;opacity:0.9;">
-            ${r.latitude ? ('📍 GPS: ' + esc(r.latitude) + ', ' + esc(r.longitude) + ' • ') : ('📍 GPS: ' + esc(r.gpsStatus) + ' • ')}
-            ${r.telegramSent ? '📨 Telegramga yuborildi' : '✅ Serverda saqlandi (Telegram yuborilmadi)'}
+            🕒 ${esc(r.time)}${r.durationText ? (' • ⏱ ' + esc(r.durationText)) : ''}
           </div>
           ${r.previewDataUrl ? `<img class="result-photo-preview" src="${r.previewDataUrl}" alt="Tasdiqlangan rasm">` : ''}
         </div>
@@ -2659,12 +2644,15 @@ window.IBA_STUDENT_UI = (function () {
       });
 
       toast(
-        res.record.type === 'KELDI'
-          ? '🟢 KELDI muvaffaqiyatli qayd etildi!'
-          : '🔴 KETDI muvaffaqiyatli qayd etildi!',
+        res.record.type === 'KELDI' ? '🟢 Keldingiz!' : '🔴 Ketdingiz!',
         'success'
       );
-      await loadAndRender();
+      if (res.dashboard) {
+        currentDashboard = res.dashboard;
+        render(res.dashboard);
+      } else {
+        await loadAndRender();
+      }
     } catch (err) {
       toast(err.message, 'error');
       if (btn) {
@@ -2977,9 +2965,9 @@ window.IBA_ADMIN_UI = (function () {
       };
       document.getElementById('btnDashRefresh').onclick = applyFilters;
 
-      document.getElementById('btnExportAttendanceExcel').onclick = function () {
+      document.getElementById('btnExportAttendanceExcel').onclick = async function () {
         try {
-          window.IBA_EXCEL.exportAttendanceReport(data.records, data.targetDate);
+          await window.IBA_EXCEL.exportAttendanceReport(data.records, data.targetDate);
           toast('Excel hisobot yuklab olindi.', 'success');
         } catch (err) {
           toast(err.message, 'error');
@@ -3165,8 +3153,12 @@ window.IBA_ADMIN_UI = (function () {
       `;
 
       if (lastCreatedCredentials.length > 0) {
-        document.getElementById('btnDownloadCredsXlsx').onclick = function () {
-          window.IBA_EXCEL.exportCredentialsExcel(lastCreatedCredentials, 'IBA_Login_Parollar');
+        document.getElementById('btnDownloadCredsXlsx').onclick = async function () {
+          try {
+            await window.IBA_EXCEL.exportCredentialsExcel(lastCreatedCredentials, 'IBA_Login_Parollar');
+          } catch (err) {
+            toast(err.message, 'error');
+          }
         };
         document.getElementById('btnHideCreds').onclick = function () {
           lastCreatedCredentials = [];
@@ -3174,8 +3166,12 @@ window.IBA_ADMIN_UI = (function () {
         };
       }
 
-      document.getElementById('btnDownloadSampleXlsx').onclick = function () {
-        window.IBA_EXCEL.downloadSampleImportTemplate();
+      document.getElementById('btnDownloadSampleXlsx').onclick = async function () {
+        try {
+          await window.IBA_EXCEL.downloadSampleImportTemplate();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       };
 
       document.getElementById('btnRegisterBatchText').onclick = async function () {
@@ -3598,8 +3594,16 @@ window.IBA_ADMIN_UI = (function () {
         }
       };
 
-      document.getElementById('btnSaveSettings').onclick = saveAllSettings;
-      document.getElementById('btnSaveTelegram').onclick = saveAllSettings;
+      document.getElementById('btnSaveSettings').onclick = function () { return saveAllSettings(false); };
+      document.getElementById('btnSaveTelegram').onclick = function () {
+        const tgCheckbox = document.getElementById('setTelegramEnabled');
+        const hasAdminId = Boolean(document.getElementById('setTelegramAdminId').value.trim());
+        const hasNewTok = Boolean(document.getElementById('setTelegramToken').value.trim());
+        if (tgCheckbox && !tgCheckbox.checked && hasAdminId && (hasNewTok || s.telegramTokenConfigured)) {
+          tgCheckbox.checked = true;
+        }
+        return saveAllSettings(false);
+      };
 
       document.getElementById('btnTestTelegram').onclick = async function () {
         try {
@@ -3687,7 +3691,7 @@ window.IBA_APP = (function () {
     if (token) {
       try {
         const profile = await window.IBA_API.call('getProfile');
-        renderAppShell(profile.user);
+        renderAppShell(profile.user, profile.initialDashboard);
         return;
       } catch (err) {
         window.IBA_API.clearSession();
@@ -3783,7 +3787,7 @@ window.IBA_APP = (function () {
         const res = await window.IBA_API.call('login', { login: login, password: password });
         window.IBA_API.setToken(res.token);
         toast('Xush kelibsiz, ' + res.user.fio + '!', 'success');
-        renderAppShell(res.user);
+        renderAppShell(res.user, res.initialDashboard);
       } catch (err) {
         toast(err.message, 'error');
         btn.disabled = false;
@@ -3792,7 +3796,7 @@ window.IBA_APP = (function () {
     };
   }
 
-  function renderAppShell(user) {
+  function renderAppShell(user, initialDashboard) {
     const root = document.getElementById('appRoot');
     const isAdmin = user.role === 'ADMIN';
 
@@ -3830,7 +3834,7 @@ window.IBA_APP = (function () {
     if (isAdmin) {
       window.IBA_ADMIN_UI.loadAndRender();
     } else {
-      window.IBA_STUDENT_UI.loadAndRender();
+      window.IBA_STUDENT_UI.loadAndRender(initialDashboard);
     }
   }
 

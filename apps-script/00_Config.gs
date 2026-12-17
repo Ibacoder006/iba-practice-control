@@ -11,7 +11,7 @@ const APP_CONFIG = {
   DRIVE_FOLDER_NAME: 'IBA_PRACTICE_PHOTOS',
   SESSION_TTL_SECONDS: 60 * 60 * 12, // 12 soat
   LOCK_TIMEOUT_MS: 30000,
-  PASSWORD_ITERATIONS: 150, // GAS V8 tez va xavfsiz iteratsiya (100+ talaba batch uchun optimal)
+  PASSWORD_ITERATIONS: 50, // GAS V8 tez va xavfsiz iteratsiya
   DEFAULT_ADMIN_LOGIN: 'admin',
   DEFAULT_ADMIN_PASS: 'IBA_Admin_2026!',
   SHEETS: {

@@ -15,7 +15,7 @@ html = html.replace(/\s*<base href="\/">\s*/i, '\n');
 
 // Apps Script HtmlService uchun vendor/face-api.js ni CDN ga almashtirish
 html = html.replace(
-  '<script src="vendor/face-api.js"></script>',
+  /<script\s+src="vendor\/face-api\.js"(?:\s+defer)?><\/script>/i,
   '<script src="https://unpkg.com/@vladmandic/face-api@1/dist/face-api.js"></script>'
 );
 
@@ -41,11 +41,11 @@ const jsFiles = [
 jsFiles.forEach(function (relPath) {
   const fullPath = path.join(frontendDir, relPath);
   const jsCode = fs.readFileSync(fullPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
-  const tag = `<script src="${relPath}"></script>`;
-  if (!html.includes(tag)) {
-    throw new Error('Tag topilmadi: ' + tag);
+  const re = new RegExp('<script\\s+src="' + relPath.replace(/\./g, '\\.') + '"(?:\\s+defer)?><\\/script>', 'i');
+  if (!re.test(html)) {
+    throw new Error('Tag topilmadi: ' + relPath);
   }
-  html = html.replace(tag, '<script>\n' + jsCode + '\n</script>');
+  html = html.replace(re, '<script>\n' + jsCode + '\n</script>');
 });
 
 fs.writeFileSync(outPath, html, 'utf8');

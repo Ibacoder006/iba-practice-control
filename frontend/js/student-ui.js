@@ -303,7 +303,7 @@ window.IBA_STUDENT_UI = (function () {
       // 2. GPS faqat tekshiruv vaqtida olinadi (agar yoqilgan bo'lsa)
       const gpsRes = await window.IBA_GPS_MAP.captureOnDemandGps(Boolean(pub.gpsEnabled));
       if (pub.gpsEnabled && gpsRes.gpsStatus === 'DENIED') {
-        toast('Diqqat: GPS ruxsati berilmadi. Holat serverda qayd etiladi.', 'warn');
+        toast('Diqqat: GPS ruxsati berilmadi (brauzer/tizim joylashuv sozlamasini tekshiring). Davomat GPSsiz saqlanmoqda.', 'warn');
       }
 
       // 3. Serverga yuborish

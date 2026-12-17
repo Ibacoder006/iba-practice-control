@@ -582,11 +582,14 @@ window.IBA_FACE = (function () {
             earHistory.push(geo.ear);
             if (earHistory.length > 35) earHistory.shift();
 
-            // Moslashuvchan ko'z pirpiratish (faceLandmark68Net uchun aniq nisbiy EAR)
+            // Moslashuvchan ko'z pirpiratish (barqaror baseline o'rtacha EAR bilan)
             if (earHistory.length >= 3) {
-              const maxEar = Math.max.apply(null, earHistory);
-              const closeThresh = Math.max(0.17, Math.min(0.245, maxEar * 0.87));
-              const openThresh = Math.max(0.19, maxEar * 0.92);
+              const sortedEar = earHistory.slice().sort(function (a, b) { return a - b; });
+              // Yuqori 50% kadrlarning o'rtachasi (ochiq ko'z bazasi, tasodifiy sakrashlarsiz)
+              const topSlice = sortedEar.slice(Math.floor(sortedEar.length / 2));
+              const baselineEar = topSlice.reduce(function (s, v) { return s + v; }, 0) / topSlice.length;
+              const closeThresh = Math.max(0.17, Math.min(0.255, baselineEar * 0.90));
+              const openThresh = Math.max(0.19, baselineEar * 0.94);
               if (geo.ear <= closeThresh) {
                 blinkDipDetected = true;
               }
@@ -595,7 +598,7 @@ window.IBA_FACE = (function () {
               }
             }
 
-            // Og'iz ochib-yopish qo'shimcha jonlilik signali (ko'zoynakli talabalar uchun ham qulay)
+            // Og'iz ochib-yopish qo'shimcha jonlilik signali (10 soniyadan keyin fallback sifatida)
             if (geo.mar >= 0.28) {
               mouthOpenDetected = true;
             }
@@ -603,16 +606,21 @@ window.IBA_FACE = (function () {
               mouthActionDetected = true;
             }
 
-            const step1Passed = blinkDetected || mouthActionDetected;
+            const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+            const step1Passed = blinkDetected || (elapsedSec >= 10 && mouthActionDetected);
 
             if (!challengePassed) {
               ringEl.className = 'scanner-ring';
               if (!step1Passed) {
-                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
-                statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni 1 soniya yumib oching';
-                subHint.textContent = elapsedSec >= 6
-                  ? 'Ko‘zingizni biroz uzoqroq yumib oching (yoki og‘zingizni ochib yoping)'
-                  : 'Rasm va ekran orqali kirishga qarshi himoya faol';
+                if (blinkDipDetected) {
+                  statusPill.textContent = '1/2 Jonlilik: Ko‘z yumilishi sezildi ✓ Endi oching!';
+                  subHint.textContent = 'Ko‘zingizni oching — keyingi bosqichga o‘tiladi';
+                } else {
+                  statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni 1 soniya yumib oching';
+                  subHint.textContent = elapsedSec >= 7
+                    ? 'Ko‘zingizni sekin yumib oching (yoki og‘zingizni ochib yoping)'
+                    : 'Rasm va ekran orqali kirishga qarshi himoya faol';
+                }
               } else if (!headTurnDetected) {
                 if (chosenTurn === 'TURN_LEFT') {
                   statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz CHAPGA buring';

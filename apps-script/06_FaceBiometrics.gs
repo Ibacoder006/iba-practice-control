@@ -143,10 +143,10 @@ function verifyStudentFaceAndLiveness_(student, liveDescriptorRaw, livenessProof
       throw new Error('LIVENESS_FAILED: Haqiqiy inson tekshiruvi (Liveness Detection) tasdiqlanmadi. Rasm yoki ekran orqali kirish taqiqlangan.');
     }
     const frames = Number(livenessProof.framesAnalyzed || 0);
-    const hasBlink = Boolean(livenessProof.blinkDetected);
+    const hasBlinkOrMouth = Boolean(livenessProof.blinkDetected || livenessProof.mouthActionDetected);
     const hasTurn = Boolean(livenessProof.headTurnDetected);
     const motionVar = Number(livenessProof.frameMotionVariance || 0);
-    if (frames < 6 || !hasBlink || !hasTurn || motionVar <= 0) {
+    if (frames < 6 || !hasBlinkOrMouth || !hasTurn || motionVar <= 0) {
       throw new Error('LIVENESS_FAILED: Jonli tekshiruv to‘liq bajarilmadi (ko‘z pirpiratish va bosh burish talab etiladi).');
     }
   }

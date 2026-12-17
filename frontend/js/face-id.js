@@ -96,6 +96,11 @@ window.IBA_FACE = (function () {
     const rightEye = positions.slice(42, 48);
     const ear = (eyeAspectRatio(leftEye) + eyeAspectRatio(rightEye)) / 2;
 
+    // Og'iz nisbati (MAR): 62 (yuqori ichki lab), 66 (pastki ichki lab), 60-64 (burchaklar)
+    const mouthV = ptDist(positions[62], positions[66]);
+    const mouthH = Math.max(1, ptDist(positions[60], positions[64]));
+    const mar = mouthV / mouthH;
+
     return {
       score: score,
       widthRatio: widthRatio,
@@ -103,6 +108,7 @@ window.IBA_FACE = (function () {
       centerY: centerY,
       yawRatio: yawRatio,
       ear: ear,
+      mar: mar,
       box: box,
       positions: positions
     };
@@ -360,8 +366,7 @@ window.IBA_FACE = (function () {
 
             const det = await faceapi
               .detectSingleFace(videoEl, detectorOpts)
-              .withFaceLandmarks()
-              .withFaceDescriptor();
+              .withFaceLandmarks();
 
             if (sessionId !== activeSessionId) return;
 
@@ -370,7 +375,7 @@ window.IBA_FACE = (function () {
               drawOverlay(canvasEl, videoEl, null);
               statusPill.textContent = 'Yuz aniqlanmadi. Kameraga qarang.';
               holdFrames = 0;
-              activeLoopTimer = setTimeout(tick, 120);
+              activeLoopTimer = setTimeout(tick, 90);
               return;
             }
 
@@ -381,7 +386,7 @@ window.IBA_FACE = (function () {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yorug‘lik yetarli emas. Yorug‘roq joyga o‘ting.';
               holdFrames = 0;
-              activeLoopTimer = setTimeout(tick, 140);
+              activeLoopTimer = setTimeout(tick, 120);
               return;
             }
 
@@ -389,7 +394,7 @@ window.IBA_FACE = (function () {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Kameraga biroz yaqinroq keling.';
               holdFrames = 0;
-              activeLoopTimer = setTimeout(tick, 120);
+              activeLoopTimer = setTimeout(tick, 90);
               return;
             }
 
@@ -397,7 +402,7 @@ window.IBA_FACE = (function () {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yuz aniq ko‘rinmayapti. Harakatsiz turing.';
               holdFrames = 0;
-              activeLoopTimer = setTimeout(tick, 120);
+              activeLoopTimer = setTimeout(tick, 90);
               return;
             }
 
@@ -410,7 +415,17 @@ window.IBA_FACE = (function () {
               subHint.textContent = 'Ajoyib! Qimirlamang (' + holdFrames + '/2)...';
 
               if (holdFrames >= 2) {
-                capturedDescriptors.push(Array.from(det.descriptor));
+                const fullDet = await faceapi
+                  .detectSingleFace(videoEl, detectorOpts)
+                  .withFaceLandmarks()
+                  .withFaceDescriptor();
+                if (sessionId !== activeSessionId) return;
+                if (!fullDet || !fullDet.descriptor) {
+                  holdFrames = 1;
+                  activeLoopTimer = setTimeout(tick, 80);
+                  return;
+                }
+                capturedDescriptors.push(Array.from(fullDet.descriptor));
                 capturedAngles.push(currentStep.angleName);
                 if (stepIdx === 0) {
                   refPhotoBase64 = captureHighQualityJpeg(videoEl);
@@ -510,6 +525,8 @@ window.IBA_FACE = (function () {
         let earHistory = [];
         let blinkDipDetected = false;
         let blinkDetected = false;
+        let mouthOpenDetected = false;
+        let mouthActionDetected = false;
         let headTurnDetected = false;
         let challengePassed = !livenessEnabled;
         let straightHold = 0;
@@ -517,9 +534,9 @@ window.IBA_FACE = (function () {
 
         async function tick() {
           if (sessionId !== activeSessionId) return;
-          if (Date.now() - startTime > 50000) {
+          if (Date.now() - startTime > 55000) {
             closeModalDOM();
-            reject(new Error('Tekshiruv vaqti tugadi (50 soniya). Qayta urinib ko‘ring.'));
+            reject(new Error('Tekshiruv vaqti tugadi (55 soniya). Qayta urinib ko‘ring.'));
             return;
           }
 
@@ -530,10 +547,10 @@ window.IBA_FACE = (function () {
               motionSamples.push(frameStats.motionDiff);
             }
 
+            // Liveness bosqichida tezkor 20+ FPS landmark aniqlash
             const det = await faceapi
               .detectSingleFace(videoEl, detectorOpts)
-              .withFaceLandmarks()
-              .withFaceDescriptor();
+              .withFaceLandmarks();
 
             if (sessionId !== activeSessionId) return;
 
@@ -541,7 +558,7 @@ window.IBA_FACE = (function () {
               ringEl.className = 'scanner-ring warn';
               drawOverlay(canvasEl, videoEl, null);
               statusPill.textContent = 'Yuz topilmadi. Kameraga to‘g‘ri qarang.';
-              activeLoopTimer = setTimeout(tick, 120);
+              activeLoopTimer = setTimeout(tick, 80);
               return;
             }
 
@@ -551,63 +568,78 @@ window.IBA_FACE = (function () {
             if (frameStats.avgBrightness < 28) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yorug‘lik juda past. Yorug‘roq joyga o‘ting.';
-              activeLoopTimer = setTimeout(tick, 130);
+              activeLoopTimer = setTimeout(tick, 100);
               return;
             }
             if (geo.widthRatio < 0.12) {
               ringEl.className = 'scanner-ring warn';
               statusPill.textContent = 'Yuzingizni kameraga yaqinroq tuting.';
-              activeLoopTimer = setTimeout(tick, 120);
+              activeLoopTimer = setTimeout(tick, 80);
               return;
             }
 
             framesAnalyzed += 1;
             earHistory.push(geo.ear);
-            if (earHistory.length > 24) earHistory.shift();
+            if (earHistory.length > 35) earHistory.shift();
 
-            // Moslashuvchan ko'z pirpiratish (EAR) tekshiruvi
-            const maxEar = Math.max.apply(null, earHistory);
-            const closeThresh = Math.min(0.215, maxEar * 0.80);
-            const openThresh = Math.max(0.185, maxEar * 0.88);
-            if (geo.ear < closeThresh) {
-              blinkDipDetected = true;
+            // Moslashuvchan ko'z pirpiratish (faceLandmark68Net uchun aniq nisbiy EAR)
+            if (earHistory.length >= 3) {
+              const maxEar = Math.max.apply(null, earHistory);
+              const closeThresh = Math.max(0.17, Math.min(0.245, maxEar * 0.87));
+              const openThresh = Math.max(0.19, maxEar * 0.92);
+              if (geo.ear <= closeThresh) {
+                blinkDipDetected = true;
+              }
+              if (blinkDipDetected && geo.ear >= openThresh) {
+                blinkDetected = true;
+              }
             }
-            if (blinkDipDetected && geo.ear > openThresh) {
-              blinkDetected = true;
+
+            // Og'iz ochib-yopish qo'shimcha jonlilik signali (ko'zoynakli talabalar uchun ham qulay)
+            if (geo.mar >= 0.28) {
+              mouthOpenDetected = true;
             }
+            if (mouthOpenDetected && geo.mar <= 0.18) {
+              mouthActionDetected = true;
+            }
+
+            const step1Passed = blinkDetected || mouthActionDetected;
 
             if (!challengePassed) {
               ringEl.className = 'scanner-ring';
-              if (!blinkDetected) {
-                statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni bir marta pirpirating';
-                subHint.textContent = 'Rasm va ekran orqali kirishga qarshi himoya faol';
+              if (!step1Passed) {
+                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+                statusPill.textContent = '1/2 Jonlilik: Ko‘zingizni 1 soniya yumib oching';
+                subHint.textContent = elapsedSec >= 6
+                  ? 'Ko‘zingizni biroz uzoqroq yumib oching (yoki og‘zingizni ochib yoping)'
+                  : 'Rasm va ekran orqali kirishga qarshi himoya faol';
               } else if (!headTurnDetected) {
                 if (chosenTurn === 'TURN_LEFT') {
                   statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz CHAPGA buring';
-                  subHint.textContent = 'Ko‘z pirpiratish tasdiqlandi ✓ Endi boshingizni chapga buring';
-                  if (geo.yawRatio <= -0.095 && framesAnalyzed >= 6) {
+                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni chapga buring';
+                  if (geo.yawRatio <= -0.09 && framesAnalyzed >= 6) {
                     headTurnDetected = true;
                     challengePassed = true;
                   }
                 } else {
                   statusPill.textContent = '2/2 Jonlilik: Boshingizni biroz O‘NGGA buring';
-                  subHint.textContent = 'Ko‘z pirpiratish tasdiqlandi ✓ Endi boshingizni o‘ngga buring';
-                  if (geo.yawRatio >= 0.095 && framesAnalyzed >= 6) {
+                  subHint.textContent = '1-bosqich tasdiqlandi ✓ Endi boshingizni o‘ngga buring';
+                  if (geo.yawRatio >= 0.09 && framesAnalyzed >= 6) {
                     headTurnDetected = true;
                     challengePassed = true;
                   }
                 }
               }
-              activeLoopTimer = setTimeout(tick, 95);
+              activeLoopTimer = setTimeout(tick, 65);
               return;
             }
 
-            // Challenge o'tgandan so'ng to'g'ri frontal kadr olish
-            if (Math.abs(geo.yawRatio) <= 0.11 && geo.score >= 0.50) {
+            // Challenge o'tgandan so'ng to'g'ri frontal kadr olish va 128-o'lchamli deskriptorni hisoblash
+            if (Math.abs(geo.yawRatio) <= 0.12 && geo.score >= 0.50) {
               straightHold += 1;
               ringEl.className = 'scanner-ring ready';
               statusPill.textContent = 'Tasdiqlanmoqda... Qimirlamang';
-              subHint.textContent = 'Yuqori sifatli kadr olinmoqda...';
+              subHint.textContent = 'Yuqori sifatli kadr va yuz shabloni olinmoqda...';
 
               if (straightHold >= 2 && framesAnalyzed >= 6) {
                 const avgMotion = motionSamples.length > 0
@@ -615,14 +647,24 @@ window.IBA_FACE = (function () {
                   : 0;
 
                 if (livenessEnabled && avgMotion < 0.15) {
-                  // Qotib qolgan soxta video/rasm oqimi
                   closeModalDOM();
                   reject(new Error('LIVENESS_FAILED: Jonli kamera harakati aniqlanmadi (statik rasm rad etildi).'));
                   return;
                 }
 
+                const fullDet = await faceapi
+                  .detectSingleFace(videoEl, detectorOpts)
+                  .withFaceLandmarks()
+                  .withFaceDescriptor();
+                if (sessionId !== activeSessionId) return;
+                if (!fullDet || !fullDet.descriptor) {
+                  straightHold = 1;
+                  activeLoopTimer = setTimeout(tick, 80);
+                  return;
+                }
+
                 const photoBase64 = captureHighQualityJpeg(videoEl);
-                const descriptor = Array.from(det.descriptor);
+                const descriptor = Array.from(fullDet.descriptor);
                 closeModalDOM();
 
                 resolve({
@@ -630,9 +672,10 @@ window.IBA_FACE = (function () {
                   photoBase64: photoBase64,
                   liveness: {
                     passed: true,
-                    challengeType: 'BLINK+' + chosenTurn,
+                    challengeType: (blinkDetected ? 'BLINK+' : 'MOUTH+') + chosenTurn,
                     challengeMatched: true,
                     blinkDetected: blinkDetected,
+                    mouthActionDetected: mouthActionDetected,
                     headTurnDetected: headTurnDetected,
                     framesAnalyzed: framesAnalyzed,
                     frameMotionVariance: Math.round(avgMotion * 1000) / 1000
@@ -651,7 +694,7 @@ window.IBA_FACE = (function () {
             reject(err);
             return;
           }
-          activeLoopTimer = setTimeout(tick, 95);
+          activeLoopTimer = setTimeout(tick, 65);
         }
 
         activeLoopTimer = setTimeout(tick, 180);

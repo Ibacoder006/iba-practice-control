@@ -336,6 +336,44 @@ function updateStudentAction_(token, payload) {
       result.login = student.LOGIN;
       result.fio = student.FIO;
       result.group = student.GROUP;
+    } else if (actionType === 'UPDATE_CREDENTIALS') {
+      const requestedLogin = sanitizeSheetText_((payload && payload.newLogin) || '').replace(/\s+/g, '');
+      const requestedPass = String((payload && payload.newPassword) || '');
+      const finalLogin = requestedLogin || String(student.LOGIN);
+
+      if (finalLogin.toLowerCase() === String(APP_CONFIG.DEFAULT_ADMIN_LOGIN).toLowerCase()) {
+        throw new Error('Bu login tizim administratori uchun band qilingan.');
+      }
+
+      if (finalLogin.toLowerCase() !== String(student.LOGIN || '').trim().toLowerCase()) {
+        const allRows = readAllRows_(APP_CONFIG.SHEETS.STUDENTS);
+        const dup = allRows.find(function (r) {
+          return String(r.ID) !== studentId &&
+            r.STATUS !== 'DELETED' &&
+            String(r.LOGIN || '').trim().toLowerCase() === finalLogin.toLowerCase();
+        });
+        if (dup) {
+          throw new Error('"' + finalLogin + '" logini boshqa talabaga biriktirilgan.');
+        }
+      }
+
+      if (requestedPass && requestedPass.length < 4) {
+        throw new Error('Yangi parol kamida 4 ta belgidan iborat bo\'lishi kerak.');
+      }
+      const finalPass = requestedPass || generateSecurePassword_(8);
+      updateRowByIndex_(APP_CONFIG.SHEETS.STUDENTS, student._rowIndex, {
+        LOGIN: finalLogin,
+        PASSWORD_HASH: hashPassword_(finalPass)
+      });
+      writeAuditLog_(session.login, 'STUDENT_CREDENTIALS_UPDATED', {
+        studentId: studentId,
+        oldLogin: student.LOGIN,
+        newLogin: finalLogin
+      });
+      result.newPassword = finalPass;
+      result.login = finalLogin;
+      result.fio = student.FIO;
+      result.group = student.GROUP;
     } else {
       throw new Error('Noma\'lum talaba amali: ' + actionType);
     }

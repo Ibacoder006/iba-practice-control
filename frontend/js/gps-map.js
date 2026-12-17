@@ -146,6 +146,80 @@ window.IBA_GPS_MAP = (function () {
     });
   }
 
+  async function renderLeafletMap(container, validMarkers) {
+    try {
+      await ensureLeafletLoaded();
+    } catch (e) {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
+    if (typeof L === 'undefined') {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
+
+    if (leafletInstance) {
+      try { leafletInstance.remove(); } catch (e) {}
+      leafletInstance = null;
+    }
+    container.innerHTML = '';
+
+    const defaultCenter = validMarkers.length > 0
+      ? [validMarkers[0].latitude, validMarkers[0].longitude]
+      : [41.2995, 69.2401];
+
+    leafletInstance = L.map(container).setView(defaultCenter, validMarkers.length === 1 ? 15 : (validMarkers.length > 1 ? 12 : 6));
+    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap | IBA Practice Control'
+    }).addTo(leafletInstance);
+
+    const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: '&copy; Esri Satellite'
+    });
+
+    L.control.layers({ '🗺 Xarita': streetLayer, '🛰 Sun’iy yo‘ldosh': satLayer }).addTo(leafletInstance);
+
+    const groupLatLngs = [];
+    const createdCircles = [];
+    validMarkers.forEach(function (m, idx) {
+      const isKeldi = m.type === 'KELDI';
+      const circle = L.circleMarker([m.latitude, m.longitude], {
+        radius: 10,
+        color: '#ffffff',
+        weight: 2.5,
+        fillColor: isKeldi ? '#0e9f6e' : '#e02424',
+        fillOpacity: 0.95
+      }).addTo(leafletInstance);
+
+      const photoId = 'lfPhoto_' + idx + '_' + Date.now();
+      circle.bindPopup(buildPopupHtml(m, photoId), { maxWidth: 280 });
+      circle.bindTooltip(m.fio + ' (' + m.type + ')', { direction: 'top', offset: [0, -6] });
+      circle.on('popupopen', function () {
+        setTimeout(function () {
+          hydratePopupPhoto(photoId, m.photoFileId);
+        }, 40);
+      });
+      groupLatLngs.push([m.latitude, m.longitude]);
+      createdCircles.push(circle);
+    });
+
+    if (groupLatLngs.length > 1) {
+      leafletInstance.fitBounds(groupLatLngs, { padding: [44, 44], maxZoom: 15 });
+    } else if (createdCircles.length === 1) {
+      createdCircles[0].openPopup();
+    }
+
+    setTimeout(function () {
+      if (leafletInstance) leafletInstance.invalidateSize();
+    }, 180);
+
+    return { engine: 'LEAFLET', count: validMarkers.length };
+  }
+
+  let googleAuthFailed = false;
+
   async function renderMap(containerId, markers, googleMapsApiKey) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -161,17 +235,27 @@ window.IBA_GPS_MAP = (function () {
     googleMapInstance = null;
     container.innerHTML = '';
 
-    // 1. Agar Google Maps API Key berilgan bo'lsa — haqiqiy Google Maps JS API
-    if (googleMapsApiKey) {
+    // 1. Agar Google Maps API Key kiritilgan va xatosiz bo'lsa — Google Maps, aks holda avtomatik Leaflet
+    if (googleMapsApiKey && !googleAuthFailed) {
       try {
+        window.gm_authFailure = function () {
+          googleAuthFailed = true;
+          const el = document.getElementById(containerId);
+          if (el) renderLeafletMap(el, validMarkers);
+        };
+
         await loadGoogleMapsScript(googleMapsApiKey);
+        if (googleAuthFailed) {
+          return renderLeafletMap(container, validMarkers);
+        }
+
         const center = validMarkers.length > 0
           ? { lat: validMarkers[0].latitude, lng: validMarkers[0].longitude }
-          : { lat: 41.2995, lng: 69.2401 }; // Toshkent markazi
+          : { lat: 41.2995, lng: 69.2401 };
 
         googleMapInstance = new google.maps.Map(container, {
           center: center,
-          zoom: validMarkers.length > 0 ? 12 : 6,
+          zoom: validMarkers.length === 1 ? 15 : (validMarkers.length > 1 ? 12 : 6),
           mapTypeControl: true,
           streetViewControl: false
         });
@@ -208,6 +292,15 @@ window.IBA_GPS_MAP = (function () {
         if (validMarkers.length > 1) {
           googleMapInstance.fitBounds(bounds);
         }
+
+        // Google Maps key billing/domen xatosi bo'lsa avtomatik Leaflet xaritaga o'tish
+        setTimeout(function () {
+          if (container && container.querySelector('.gm-err-container')) {
+            googleAuthFailed = true;
+            renderLeafletMap(container, validMarkers);
+          }
+        }, 1200);
+
         return { engine: 'GOOGLE_MAPS', count: validMarkers.length };
       } catch (err) {
         console.warn('Google Maps fallback to Leaflet:', err);
@@ -215,56 +308,7 @@ window.IBA_GPS_MAP = (function () {
     }
 
     // 2. Bepul interaktiv Leaflet xaritasi + Google Maps havolalari
-    try {
-      await ensureLeafletLoaded();
-    } catch (e) {
-      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
-      return { engine: 'NONE', count: 0 };
-    }
-    if (typeof L === 'undefined') {
-      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
-      return { engine: 'NONE', count: 0 };
-    }
-
-    const defaultCenter = validMarkers.length > 0
-      ? [validMarkers[0].latitude, validMarkers[0].longitude]
-      : [41.2995, 69.2401];
-
-    leafletInstance = L.map(container).setView(defaultCenter, validMarkers.length > 0 ? 12 : 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap | IBA Practice Control'
-    }).addTo(leafletInstance);
-
-    const groupLatLngs = [];
-    validMarkers.forEach(function (m, idx) {
-      const isKeldi = m.type === 'KELDI';
-      const circle = L.circleMarker([m.latitude, m.longitude], {
-        radius: 9,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: isKeldi ? '#0e9f6e' : '#e02424',
-        fillOpacity: 0.95
-      }).addTo(leafletInstance);
-
-      const photoId = 'lfPhoto_' + idx + '_' + Date.now();
-      circle.bindPopup(buildPopupHtml(m, photoId), { maxWidth: 280 });
-      circle.on('popupopen', function () {
-        setTimeout(function () {
-          hydratePopupPhoto(photoId, m.photoFileId);
-        }, 40);
-      });
-      groupLatLngs.push([m.latitude, m.longitude]);
-    });
-
-    if (groupLatLngs.length > 1) {
-      leafletInstance.fitBounds(groupLatLngs, { padding: [36, 36] });
-    }
-    setTimeout(function () {
-      if (leafletInstance) leafletInstance.invalidateSize();
-    }, 150);
-
-    return { engine: 'LEAFLET', count: validMarkers.length };
+    return renderLeafletMap(container, validMarkers);
   }
 
   return {

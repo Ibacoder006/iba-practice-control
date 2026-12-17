@@ -48,23 +48,13 @@ window.IBA_UTILS = {
   },
 
   getApiEndpoint: function () {
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromParam = urlParams.get('api');
-    if (fromParam) {
-      try { sessionStorage.setItem('iba_gas_url', fromParam); } catch (e) {}
-      return fromParam.trim();
-    }
-    try {
-      const fromSess = sessionStorage.getItem('iba_gas_url');
-      if (fromSess) return fromSess.trim();
-    } catch (e) {}
-    const configured = String(window.IBA_CONFIG.GAS_WEBAPP_URL || '').trim();
-    if (configured) return configured;
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') {
       return window.location.origin + '/api';
     }
-    // Vercel yoki boshqa HTTPS hosting: same-origin Serverless Proxy (/api/proxy)
+    const configured = String(window.IBA_CONFIG.GAS_WEBAPP_URL || '').trim();
+    if (configured) return configured;
+    // Vercel HTTPS hosting: faqat server tomondagi Vercel Proxy (/api/proxy) ishlatiladi
     return window.location.origin + '/api/proxy';
   },
 

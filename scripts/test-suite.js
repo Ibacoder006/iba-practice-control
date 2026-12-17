@@ -448,7 +448,25 @@ function runAllTests() {
   const crossPhoto = callApi(env, 'getPhoto', st2Token, { fileId: regFaceRes.data.refPhotoId });
   assert.strictEqual(crossPhoto.ok, false);
   assert(crossPhoto.error.includes('FORBIDDEN'));
-  console.log('✅ [8] Biometrik rasm izolyatsiyasi tasdiqlandi (boshqa talaba kira olmaydi).');
+
+  // Admin talaba login/parolini tiklashi (UPDATE_CREDENTIALS) va takroriy loginni rad etish
+  const dupLoginAttempt = callApi(env, 'updateStudent', adminToken, {
+    studentId: creds[2].id,
+    actionType: 'UPDATE_CREDENTIALS',
+    newLogin: creds[0].login,
+    newPassword: 'TestPass123'
+  });
+  assert.strictEqual(dupLoginAttempt.ok, false);
+  const updCredRes = callApi(env, 'updateStudent', adminToken, {
+    studentId: creds[2].id,
+    actionType: 'UPDATE_CREDENTIALS',
+    newLogin: 'custom_10126_003',
+    newPassword: 'NewPass2026'
+  });
+  assert.strictEqual(updCredRes.ok, true);
+  const customLoginCheck = callApi(env, 'login', '', { login: 'custom_10126_003', password: 'NewPass2026' });
+  assert.strictEqual(customLoginCheck.ok, true);
+  console.log('✅ [8] Biometrik rasm izolyatsiyasi va Login/Parol tiklash (UPDATE_CREDENTIALS) tasdiqlandi.');
 
   // 6. Telegram sozlamalarini yoqish (Token ScriptProperties da, frontendga ko'rinmasligi shart!)
   const updSet = callApi(env, 'updateSettings', adminToken, {

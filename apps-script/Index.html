@@ -806,7 +806,8 @@ tbody tr:hover {
 
 .map-canvas {
   width: 100%;
-  height: 490px;
+  height: 62vh;
+  min-height: 520px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: #e2e8f0;
@@ -958,7 +959,8 @@ tbody tr:hover {
     padding: 15px 16px;
   }
   .map-canvas {
-    height: 360px;
+    height: 380px;
+    min-height: 380px;
   }
   .toast-container {
     left: 14px;
@@ -1028,23 +1030,13 @@ window.IBA_UTILS = {
   },
 
   getApiEndpoint: function () {
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromParam = urlParams.get('api');
-    if (fromParam) {
-      try { sessionStorage.setItem('iba_gas_url', fromParam); } catch (e) {}
-      return fromParam.trim();
-    }
-    try {
-      const fromSess = sessionStorage.getItem('iba_gas_url');
-      if (fromSess) return fromSess.trim();
-    } catch (e) {}
-    const configured = String(window.IBA_CONFIG.GAS_WEBAPP_URL || '').trim();
-    if (configured) return configured;
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') {
       return window.location.origin + '/api';
     }
-    // Vercel yoki boshqa HTTPS hosting: same-origin Serverless Proxy (/api/proxy)
+    const configured = String(window.IBA_CONFIG.GAS_WEBAPP_URL || '').trim();
+    if (configured) return configured;
+    // Vercel HTTPS hosting: faqat server tomondagi Vercel Proxy (/api/proxy) ishlatiladi
     return window.location.origin + '/api/proxy';
   },
 
@@ -2001,6 +1993,80 @@ window.IBA_GPS_MAP = (function () {
     });
   }
 
+  async function renderLeafletMap(container, validMarkers) {
+    try {
+      await ensureLeafletLoaded();
+    } catch (e) {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
+    if (typeof L === 'undefined') {
+      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
+      return { engine: 'NONE', count: 0 };
+    }
+
+    if (leafletInstance) {
+      try { leafletInstance.remove(); } catch (e) {}
+      leafletInstance = null;
+    }
+    container.innerHTML = '';
+
+    const defaultCenter = validMarkers.length > 0
+      ? [validMarkers[0].latitude, validMarkers[0].longitude]
+      : [41.2995, 69.2401];
+
+    leafletInstance = L.map(container).setView(defaultCenter, validMarkers.length === 1 ? 15 : (validMarkers.length > 1 ? 12 : 6));
+    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap | IBA Practice Control'
+    }).addTo(leafletInstance);
+
+    const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: '&copy; Esri Satellite'
+    });
+
+    L.control.layers({ '🗺 Xarita': streetLayer, '🛰 Sun’iy yo‘ldosh': satLayer }).addTo(leafletInstance);
+
+    const groupLatLngs = [];
+    const createdCircles = [];
+    validMarkers.forEach(function (m, idx) {
+      const isKeldi = m.type === 'KELDI';
+      const circle = L.circleMarker([m.latitude, m.longitude], {
+        radius: 10,
+        color: '#ffffff',
+        weight: 2.5,
+        fillColor: isKeldi ? '#0e9f6e' : '#e02424',
+        fillOpacity: 0.95
+      }).addTo(leafletInstance);
+
+      const photoId = 'lfPhoto_' + idx + '_' + Date.now();
+      circle.bindPopup(buildPopupHtml(m, photoId), { maxWidth: 280 });
+      circle.bindTooltip(m.fio + ' (' + m.type + ')', { direction: 'top', offset: [0, -6] });
+      circle.on('popupopen', function () {
+        setTimeout(function () {
+          hydratePopupPhoto(photoId, m.photoFileId);
+        }, 40);
+      });
+      groupLatLngs.push([m.latitude, m.longitude]);
+      createdCircles.push(circle);
+    });
+
+    if (groupLatLngs.length > 1) {
+      leafletInstance.fitBounds(groupLatLngs, { padding: [44, 44], maxZoom: 15 });
+    } else if (createdCircles.length === 1) {
+      createdCircles[0].openPopup();
+    }
+
+    setTimeout(function () {
+      if (leafletInstance) leafletInstance.invalidateSize();
+    }, 180);
+
+    return { engine: 'LEAFLET', count: validMarkers.length };
+  }
+
+  let googleAuthFailed = false;
+
   async function renderMap(containerId, markers, googleMapsApiKey) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -2016,17 +2082,27 @@ window.IBA_GPS_MAP = (function () {
     googleMapInstance = null;
     container.innerHTML = '';
 
-    // 1. Agar Google Maps API Key berilgan bo'lsa — haqiqiy Google Maps JS API
-    if (googleMapsApiKey) {
+    // 1. Agar Google Maps API Key kiritilgan va xatosiz bo'lsa — Google Maps, aks holda avtomatik Leaflet
+    if (googleMapsApiKey && !googleAuthFailed) {
       try {
+        window.gm_authFailure = function () {
+          googleAuthFailed = true;
+          const el = document.getElementById(containerId);
+          if (el) renderLeafletMap(el, validMarkers);
+        };
+
         await loadGoogleMapsScript(googleMapsApiKey);
+        if (googleAuthFailed) {
+          return renderLeafletMap(container, validMarkers);
+        }
+
         const center = validMarkers.length > 0
           ? { lat: validMarkers[0].latitude, lng: validMarkers[0].longitude }
-          : { lat: 41.2995, lng: 69.2401 }; // Toshkent markazi
+          : { lat: 41.2995, lng: 69.2401 };
 
         googleMapInstance = new google.maps.Map(container, {
           center: center,
-          zoom: validMarkers.length > 0 ? 12 : 6,
+          zoom: validMarkers.length === 1 ? 15 : (validMarkers.length > 1 ? 12 : 6),
           mapTypeControl: true,
           streetViewControl: false
         });
@@ -2063,6 +2139,15 @@ window.IBA_GPS_MAP = (function () {
         if (validMarkers.length > 1) {
           googleMapInstance.fitBounds(bounds);
         }
+
+        // Google Maps key billing/domen xatosi bo'lsa avtomatik Leaflet xaritaga o'tish
+        setTimeout(function () {
+          if (container && container.querySelector('.gm-err-container')) {
+            googleAuthFailed = true;
+            renderLeafletMap(container, validMarkers);
+          }
+        }, 1200);
+
         return { engine: 'GOOGLE_MAPS', count: validMarkers.length };
       } catch (err) {
         console.warn('Google Maps fallback to Leaflet:', err);
@@ -2070,56 +2155,7 @@ window.IBA_GPS_MAP = (function () {
     }
 
     // 2. Bepul interaktiv Leaflet xaritasi + Google Maps havolalari
-    try {
-      await ensureLeafletLoaded();
-    } catch (e) {
-      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
-      return { engine: 'NONE', count: 0 };
-    }
-    if (typeof L === 'undefined') {
-      container.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted);">Xarita kutubxonasi yuklanmadi. Internet ulanishini tekshiring.</div>';
-      return { engine: 'NONE', count: 0 };
-    }
-
-    const defaultCenter = validMarkers.length > 0
-      ? [validMarkers[0].latitude, validMarkers[0].longitude]
-      : [41.2995, 69.2401];
-
-    leafletInstance = L.map(container).setView(defaultCenter, validMarkers.length > 0 ? 12 : 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap | IBA Practice Control'
-    }).addTo(leafletInstance);
-
-    const groupLatLngs = [];
-    validMarkers.forEach(function (m, idx) {
-      const isKeldi = m.type === 'KELDI';
-      const circle = L.circleMarker([m.latitude, m.longitude], {
-        radius: 9,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: isKeldi ? '#0e9f6e' : '#e02424',
-        fillOpacity: 0.95
-      }).addTo(leafletInstance);
-
-      const photoId = 'lfPhoto_' + idx + '_' + Date.now();
-      circle.bindPopup(buildPopupHtml(m, photoId), { maxWidth: 280 });
-      circle.on('popupopen', function () {
-        setTimeout(function () {
-          hydratePopupPhoto(photoId, m.photoFileId);
-        }, 40);
-      });
-      groupLatLngs.push([m.latitude, m.longitude]);
-    });
-
-    if (groupLatLngs.length > 1) {
-      leafletInstance.fitBounds(groupLatLngs, { padding: [36, 36] });
-    }
-    setTimeout(function () {
-      if (leafletInstance) leafletInstance.invalidateSize();
-    }, 150);
-
-    return { engine: 'LEAFLET', count: validMarkers.length };
+    return renderLeafletMap(container, validMarkers);
   }
 
   return {
@@ -2714,6 +2750,7 @@ window.IBA_ADMIN_UI = (function () {
   let activeTab = 'dashboard';
   let lastDashboardData = null;
   let lastCreatedCredentials = [];
+  let mapSelectedStudentId = '';
   let dashFilters = {
     date: window.IBA_UTILS.todayIsoDate(),
     group: '',
@@ -2734,6 +2771,7 @@ window.IBA_ADMIN_UI = (function () {
       { id: 'students', icon: '🎓', label: 'Talabalar & Excel' },
       { id: 'groups', icon: '👥', label: 'Guruhlar' },
       { id: 'map', icon: '🗺', label: 'Xarita (GPS)' },
+      { id: 'recovery', icon: '🔑', label: 'Login / Parol tiklash' },
       { id: 'settings', icon: '⚙️', label: 'Sozlamalar' },
       { id: 'audit', icon: '🛡', label: 'Audit Jurnali' }
     ];
@@ -2770,6 +2808,7 @@ window.IBA_ADMIN_UI = (function () {
     else if (activeTab === 'students') await loadStudentsTab();
     else if (activeTab === 'groups') await loadGroupsTab();
     else if (activeTab === 'map') await loadMapTab();
+    else if (activeTab === 'recovery') await loadRecoveryTab();
     else if (activeTab === 'settings') await loadSettingsTab();
     else if (activeTab === 'audit') await loadAuditTab();
   }
@@ -3390,11 +3429,33 @@ window.IBA_ADMIN_UI = (function () {
     const body = document.getElementById('adminTabBody');
     try {
       const data = await window.IBA_API.call('adminDashboard', dashFilters);
-      const markers = data.mapMarkers || [];
-      const withGps = markers.filter(function (m) { return m.hasGps; });
-      const withoutGps = markers.filter(function (m) { return !m.hasGps; });
+      const allMarkers = data.mapMarkers || [];
+
+      // Xaritadagi barcha talabalar ro'yxati (umumiy yoki bitta talabani tanlash uchun)
+      const uniqueStudentsMap = {};
+      allMarkers.forEach(function (m) {
+        if (!uniqueStudentsMap[m.studentId]) {
+          uniqueStudentsMap[m.studentId] = { id: m.studentId, fio: m.fio, group: m.group };
+        }
+      });
+      const studentListForMap = Object.keys(uniqueStudentsMap).map(function (k) { return uniqueStudentsMap[k]; });
+      studentListForMap.sort(function (a, b) { return a.fio.localeCompare(b.fio); });
+
+      if (mapSelectedStudentId && !uniqueStudentsMap[mapSelectedStudentId]) {
+        mapSelectedStudentId = '';
+      }
+
+      const displayedMarkers = mapSelectedStudentId
+        ? allMarkers.filter(function (m) { return String(m.studentId) === String(mapSelectedStudentId); })
+        : allMarkers;
+
+      const withGps = displayedMarkers.filter(function (m) { return m.hasGps; });
+      const withoutGps = displayedMarkers.filter(function (m) { return !m.hasGps; });
       const groupOptions = (data.groups || []).map(function (g) {
         return `<option value="${esc(g)}" ${dashFilters.group === g ? 'selected' : ''}>${esc(g)}</option>`;
+      }).join('');
+      const studentOptions = studentListForMap.map(function (st) {
+        return `<option value="${esc(st.id)}" ${mapSelectedStudentId === st.id ? 'selected' : ''}>${esc(st.fio)} (${esc(st.group)})</option>`;
       }).join('');
 
       body.innerHTML = `
@@ -3402,8 +3463,8 @@ window.IBA_ADMIN_UI = (function () {
           <div class="card-header">
             <div>
               <h3 class="card-title">🗺 Talabalar amaliyot joylashuvi xaritasi (${esc(data.targetDate)})</h3>
-              <div style="font-size:12.5px;color:var(--text-muted);">
-                🟢 Yashil belgi — KELDI • 🔴 Qizil belgi — KETDI • GPS bor: <b>${withGps.length}</b> • GPS yo‘q: <b>${withoutGps.length}</b>
+              <div style="font-size:12.5px;color:var(--text-muted);" id="mapStatsLine">
+                🟢 KELDI • 🔴 KETDI • Xaritada: <b>${withGps.length}</b> • Joylashuvsiz: <b>${withoutGps.length}</b>
               </div>
             </div>
             <button type="button" class="btn btn-outline btn-sm" id="btnMapRefresh">🔄 Yangilash</button>
@@ -3414,6 +3475,10 @@ window.IBA_ADMIN_UI = (function () {
             <select class="select" id="fMapGroup">
               <option value="">Barcha guruhlar</option>
               ${groupOptions}
+            </select>
+            <select class="select" id="fMapStudent">
+              <option value="">Barcha talabalar (umumiy)</option>
+              ${studentOptions}
             </select>
             <input type="text" class="input" id="fMapSearch" placeholder="F.I.O. qidirish..." value="${esc(dashFilters.search)}">
             <select class="select" id="fMapType">
@@ -3433,7 +3498,7 @@ window.IBA_ADMIN_UI = (function () {
           <div class="table-wrap">
             <table>
               <thead><tr><th>F.I.O.</th><th>Guruh</th><th>Holat</th><th>Vaqt</th><th>Sabab</th></tr></thead>
-              <tbody>
+              <tbody id="mapWithoutGpsBody">
                 ${withoutGps.map(function (m) {
                   return `<tr>
                     <td><b>${esc(m.fio)}</b></td>
@@ -3461,12 +3526,186 @@ window.IBA_ADMIN_UI = (function () {
       document.getElementById('fMapType').onchange = applyMapFilters;
       document.getElementById('fMapSearch').onkeydown = function (e) { if (e.key === 'Enter') applyMapFilters(); };
       document.getElementById('btnMapRefresh').onclick = applyMapFilters;
+      document.getElementById('fMapStudent').onchange = function () {
+        mapSelectedStudentId = document.getElementById('fMapStudent').value;
+        loadMapTab();
+      };
 
       await window.IBA_GPS_MAP.renderMap(
         'adminMapCanvas',
-        markers,
+        displayedMarkers,
         (data.publicSettings && data.publicSettings.googleMapsApiKey) || ''
       );
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 4.5 RECOVERY (LOGIN / PAROL TIKLASH) TAB ==================== */
+
+  async function loadRecoveryTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const students = await window.IBA_API.call('listStudents', {});
+      const activeList = (students || []).slice().sort(function (a, b) {
+        return a.fio.localeCompare(b.fio);
+      });
+
+      const optionsHtml = activeList.map(function (s) {
+        return `<option value="${esc(s.id)}" data-login="${esc(s.login)}" data-fio="${esc(s.fio)}" data-group="${esc(s.group)}">${esc(s.fio)} — ${esc(s.group)} (${esc(s.login)})</option>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">🔑 Talaba login va parolini tiklash</h3></div>
+            <div class="form-group">
+              <label>Talabani qidirish</label>
+              <input type="text" class="input" id="recSearchInput" placeholder="F.I.O., guruh yoki login yozing...">
+            </div>
+            <div class="form-group">
+              <label>Talabani tanlang</label>
+              <select class="select" id="recStudentSelect">
+                ${optionsHtml || '<option value="">Talabalar topilmadi</option>'}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Yangi login (o‘zgartirmasangiz eski login qoladi)</label>
+              <input type="text" class="input" id="recNewLogin" placeholder="Masalan: 10126_001">
+            </div>
+            <div class="form-group">
+              <label>Yangi parol (bo‘sh qoldirsangiz avtomatik xavfsiz parol yaratiladi)</label>
+              <input type="text" class="input" id="recNewPassword" placeholder="Ixtiyoriy (kamida 4 ta belgi)">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnApplyRecovery">✅ Login / Parolni yangilash</button>
+
+            <div id="recResultBox" class="hidden" style="margin-top:16px;padding:14px;border-radius:12px;background:var(--keldi-soft);border:1.5px solid var(--keldi);">
+              <div style="font-weight:800;color:var(--keldi-dark);margin-bottom:6px;">✅ Yangi kirish ma'lumotlari tayyor!</div>
+              <div style="font-size:13.5px;line-height:1.6;">
+                <div>👤 Talaba: <b id="recOutFio"></b> (<span id="recOutGroup"></span>)</div>
+                <div>🔑 Login: <code id="recOutLogin" style="font-weight:800;"></code></div>
+                <div>🔒 Parol: <code id="recOutPass" style="font-weight:800;"></code></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" id="btnCopyRecovered">📋 Nusxa olish</button>
+                <button type="button" class="btn btn-keldi btn-sm" id="btnExportRecoveredXlsx">📥 Excelga yuklash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">🛡 Admin parolini o‘zgartirish</h3></div>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+              Talaba login yoki parolini unutsa, chapdagi shakl orqali tiklab bering va yangi ma’lumotlarni talabaga Telegram (<code>@xitt_admin</code>) orqali yuboring.
+            </p>
+            <div class="form-group">
+              <label>Joriy admin paroli</label>
+              <input type="password" class="input" id="recCurAdminPwd">
+            </div>
+            <div class="form-group">
+              <label>Yangi admin paroli (kamida 6 ta belgi)</label>
+              <input type="password" class="input" id="recNewAdminPwd">
+            </div>
+            <button type="button" class="btn btn-accent" id="btnRecChangeAdminPwd">🔄 Admin parolini yangilash</button>
+          </div>
+        </div>
+      `;
+
+      const selectEl = document.getElementById('recStudentSelect');
+      const loginInput = document.getElementById('recNewLogin');
+      const searchInput = document.getElementById('recSearchInput');
+
+      const syncLoginField = function () {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        if (opt && opt.getAttribute('data-login')) {
+          loginInput.value = opt.getAttribute('data-login');
+        }
+      };
+      syncLoginField();
+      selectEl.onchange = syncLoginField;
+
+      searchInput.oninput = function () {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? activeList.filter(function (s) {
+              return (s.fio + ' ' + s.group + ' ' + s.login).toLowerCase().indexOf(q) !== -1;
+            })
+          : activeList;
+        selectEl.innerHTML = filtered.map(function (s) {
+          return `<option value="${esc(s.id)}" data-login="${esc(s.login)}" data-fio="${esc(s.fio)}" data-group="${esc(s.group)}">${esc(s.fio)} — ${esc(s.group)} (${esc(s.login)})</option>`;
+        }).join('') || '<option value="">Topilmadi</option>';
+        syncLoginField();
+      };
+
+      let lastRecovered = null;
+      document.getElementById('btnApplyRecovery').onclick = async function () {
+        const studentId = selectEl.value;
+        if (!studentId) return toast('Talabani tanlang.', 'error');
+        const newLogin = loginInput.value.trim();
+        const newPassword = document.getElementById('recNewPassword').value;
+        const btn = document.getElementById('btnApplyRecovery');
+        btn.disabled = true;
+        btn.textContent = 'Saqlanmoqda...';
+        try {
+          const res = await window.IBA_API.call('updateStudent', {
+            studentId: studentId,
+            actionType: 'UPDATE_CREDENTIALS',
+            newLogin: newLogin,
+            newPassword: newPassword
+          });
+          lastRecovered = {
+            fio: res.fio,
+            group: res.group,
+            login: res.login,
+            password: res.newPassword
+          };
+          document.getElementById('recOutFio').textContent = res.fio;
+          document.getElementById('recOutGroup').textContent = res.group;
+          document.getElementById('recOutLogin').textContent = res.login;
+          document.getElementById('recOutPass').textContent = res.newPassword;
+          document.getElementById('recResultBox').classList.remove('hidden');
+          document.getElementById('recNewPassword').value = '';
+          toast('Login va parol yangilandi!', 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✅ Login / Parolni yangilash';
+        }
+      };
+
+      document.getElementById('btnCopyRecovered').onclick = function () {
+        if (!lastRecovered) return;
+        const txt = 'IBA PRACTICE CONTROL\nTalaba: ' + lastRecovered.fio +
+          '\nLogin: ' + lastRecovered.login + '\nParol: ' + lastRecovered.password;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            toast('Nusxa olindi!', 'success');
+          }).catch(function () {});
+        }
+      };
+
+      document.getElementById('btnExportRecoveredXlsx').onclick = async function () {
+        if (!lastRecovered) return;
+        try {
+          await window.IBA_EXCEL.exportCredentialsExcel([lastRecovered], 'IBA_Tiklangan_Login_Parol');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      document.getElementById('btnRecChangeAdminPwd').onclick = async function () {
+        const cur = document.getElementById('recCurAdminPwd').value;
+        const nw = document.getElementById('recNewAdminPwd').value;
+        try {
+          await window.IBA_API.call('changeAdminPassword', { currentPassword: cur, newPassword: nw });
+          toast('Admin paroli yangilandi.', 'success');
+          document.getElementById('recCurAdminPwd').value = '';
+          document.getElementById('recNewAdminPwd').value = '';
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
     } catch (err) {
       body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
     }
@@ -3702,8 +3941,6 @@ window.IBA_APP = (function () {
 
   function renderLoginView() {
     const root = document.getElementById('appRoot');
-    const embedded = window.IBA_UTILS.isGasEmbedded();
-    const savedEndpoint = window.IBA_UTILS.getApiEndpoint();
 
     root.innerHTML = `
       <div class="login-shell">
@@ -3728,58 +3965,32 @@ window.IBA_APP = (function () {
                 🔐 Tizimga kirish
               </button>
             </form>
-
-            ${!embedded ? `
-              <div class="api-config-box">
-                <div id="proxyHealthBadge" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
-                <details>
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy-800);">
-                    ⚙️ Server ulanishi (Google Apps Script Web App URL)
-                  </summary>
-                  <div style="margin-top:10px;">
-                    <input type="url" class="input" id="gasUrlInput"
-                      placeholder="https://script.google.com/macros/s/.../exec"
-                      value="${esc(savedEndpoint.endsWith('/api/proxy') || savedEndpoint.endsWith('/api') ? '' : savedEndpoint)}">
-                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;">
-                      Vercel Environment Variable (<code>GAS_WEBAPP_URL</code>) sozlangan bo‘lsa bo‘sh qoldiring.
-                    </div>
-                  </div>
-                </details>
-              </div>
-            ` : ''}
+            <div id="loginHelpNotice" class="hidden" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--ketdi-soft);border:1px solid var(--ketdi-border);font-size:13px;color:var(--ketdi-dark);text-align:center;">
+              <div id="loginErrText" style="font-weight:700;margin-bottom:4px;"></div>
+              <a href="https://t.me/xitt_admin" target="_blank" rel="noopener noreferrer" style="color:var(--navy-900);font-weight:800;text-decoration:underline;">
+                📩 Admin bilan bog‘laning (@xitt_admin)
+              </a>
+            </div>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);text-align:center;font-size:13px;color:var(--text-muted);">
+              Login yoki parolni unutdingizmi?<br>
+              <a href="https://t.me/xitt_admin" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;color:var(--blue-accent);font-weight:700;text-decoration:none;">
+                ✈️ Admin bilan bog‘laning (@xitt_admin)
+              </a>
+            </div>
           </div>
         </div>
       </div>
     `;
 
-    if (!embedded && savedEndpoint.endsWith('/api/proxy')) {
-      fetch(savedEndpoint + '?health=1')
-        .then(function (r) { return r.json(); })
-        .then(function (h) {
-          const badge = document.getElementById('proxyHealthBadge');
-          if (!badge) return;
-          if (h && h.gasConfigured) {
-            badge.innerHTML = '<span class="badge badge-keldi">✅ Server (Vercel Proxy → Apps Script) ulangan</span>';
-          } else {
-            badge.innerHTML = '<span class="badge badge-warn">⚠️ Vercel da GAS_WEBAPP_URL hali sozlanmagan</span>';
-          }
-        })
-        .catch(function () {});
-    }
-
     const form = document.getElementById('loginForm');
     form.onsubmit = async function (e) {
       e.preventDefault();
-      if (!embedded) {
-        const urlEl = document.getElementById('gasUrlInput');
-        if (urlEl && urlEl.value.trim()) {
-          window.IBA_UTILS.setApiEndpoint(urlEl.value.trim());
-        }
-      }
-
       const login = document.getElementById('loginInput').value.trim();
       const password = document.getElementById('passwordInput').value;
       const btn = document.getElementById('btnLoginSubmit');
+      const helpNotice = document.getElementById('loginHelpNotice');
+      const errText = document.getElementById('loginErrText');
+      if (helpNotice) helpNotice.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Tekshirilmoqda...';
 
@@ -3790,6 +4001,10 @@ window.IBA_APP = (function () {
         renderAppShell(res.user, res.initialDashboard);
       } catch (err) {
         toast(err.message, 'error');
+        if (helpNotice && errText) {
+          errText.textContent = err.message;
+          helpNotice.classList.remove('hidden');
+        }
         btn.disabled = false;
         btn.textContent = '🔐 Tizimga kirish';
       }

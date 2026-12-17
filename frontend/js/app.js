@@ -22,8 +22,6 @@ window.IBA_APP = (function () {
 
   function renderLoginView() {
     const root = document.getElementById('appRoot');
-    const embedded = window.IBA_UTILS.isGasEmbedded();
-    const savedEndpoint = window.IBA_UTILS.getApiEndpoint();
 
     root.innerHTML = `
       <div class="login-shell">
@@ -48,58 +46,32 @@ window.IBA_APP = (function () {
                 🔐 Tizimga kirish
               </button>
             </form>
-
-            ${!embedded ? `
-              <div class="api-config-box">
-                <div id="proxyHealthBadge" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
-                <details>
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy-800);">
-                    ⚙️ Server ulanishi (Google Apps Script Web App URL)
-                  </summary>
-                  <div style="margin-top:10px;">
-                    <input type="url" class="input" id="gasUrlInput"
-                      placeholder="https://script.google.com/macros/s/.../exec"
-                      value="${esc(savedEndpoint.endsWith('/api/proxy') || savedEndpoint.endsWith('/api') ? '' : savedEndpoint)}">
-                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;">
-                      Vercel Environment Variable (<code>GAS_WEBAPP_URL</code>) sozlangan bo‘lsa bo‘sh qoldiring.
-                    </div>
-                  </div>
-                </details>
-              </div>
-            ` : ''}
+            <div id="loginHelpNotice" class="hidden" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--ketdi-soft);border:1px solid var(--ketdi-border);font-size:13px;color:var(--ketdi-dark);text-align:center;">
+              <div id="loginErrText" style="font-weight:700;margin-bottom:4px;"></div>
+              <a href="https://t.me/xitt_admin" target="_blank" rel="noopener noreferrer" style="color:var(--navy-900);font-weight:800;text-decoration:underline;">
+                📩 Admin bilan bog‘laning (@xitt_admin)
+              </a>
+            </div>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);text-align:center;font-size:13px;color:var(--text-muted);">
+              Login yoki parolni unutdingizmi?<br>
+              <a href="https://t.me/xitt_admin" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;color:var(--blue-accent);font-weight:700;text-decoration:none;">
+                ✈️ Admin bilan bog‘laning (@xitt_admin)
+              </a>
+            </div>
           </div>
         </div>
       </div>
     `;
 
-    if (!embedded && savedEndpoint.endsWith('/api/proxy')) {
-      fetch(savedEndpoint + '?health=1')
-        .then(function (r) { return r.json(); })
-        .then(function (h) {
-          const badge = document.getElementById('proxyHealthBadge');
-          if (!badge) return;
-          if (h && h.gasConfigured) {
-            badge.innerHTML = '<span class="badge badge-keldi">✅ Server (Vercel Proxy → Apps Script) ulangan</span>';
-          } else {
-            badge.innerHTML = '<span class="badge badge-warn">⚠️ Vercel da GAS_WEBAPP_URL hali sozlanmagan</span>';
-          }
-        })
-        .catch(function () {});
-    }
-
     const form = document.getElementById('loginForm');
     form.onsubmit = async function (e) {
       e.preventDefault();
-      if (!embedded) {
-        const urlEl = document.getElementById('gasUrlInput');
-        if (urlEl && urlEl.value.trim()) {
-          window.IBA_UTILS.setApiEndpoint(urlEl.value.trim());
-        }
-      }
-
       const login = document.getElementById('loginInput').value.trim();
       const password = document.getElementById('passwordInput').value;
       const btn = document.getElementById('btnLoginSubmit');
+      const helpNotice = document.getElementById('loginHelpNotice');
+      const errText = document.getElementById('loginErrText');
+      if (helpNotice) helpNotice.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Tekshirilmoqda...';
 
@@ -110,6 +82,10 @@ window.IBA_APP = (function () {
         renderAppShell(res.user, res.initialDashboard);
       } catch (err) {
         toast(err.message, 'error');
+        if (helpNotice && errText) {
+          errText.textContent = err.message;
+          helpNotice.classList.remove('hidden');
+        }
         btn.disabled = false;
         btn.textContent = '🔐 Tizimga kirish';
       }

@@ -9,6 +9,7 @@ window.IBA_ADMIN_UI = (function () {
   let activeTab = 'dashboard';
   let lastDashboardData = null;
   let lastCreatedCredentials = [];
+  let mapSelectedStudentId = '';
   let dashFilters = {
     date: window.IBA_UTILS.todayIsoDate(),
     group: '',
@@ -29,6 +30,7 @@ window.IBA_ADMIN_UI = (function () {
       { id: 'students', icon: '🎓', label: 'Talabalar & Excel' },
       { id: 'groups', icon: '👥', label: 'Guruhlar' },
       { id: 'map', icon: '🗺', label: 'Xarita (GPS)' },
+      { id: 'recovery', icon: '🔑', label: 'Login / Parol tiklash' },
       { id: 'settings', icon: '⚙️', label: 'Sozlamalar' },
       { id: 'audit', icon: '🛡', label: 'Audit Jurnali' }
     ];
@@ -65,6 +67,7 @@ window.IBA_ADMIN_UI = (function () {
     else if (activeTab === 'students') await loadStudentsTab();
     else if (activeTab === 'groups') await loadGroupsTab();
     else if (activeTab === 'map') await loadMapTab();
+    else if (activeTab === 'recovery') await loadRecoveryTab();
     else if (activeTab === 'settings') await loadSettingsTab();
     else if (activeTab === 'audit') await loadAuditTab();
   }
@@ -685,11 +688,33 @@ window.IBA_ADMIN_UI = (function () {
     const body = document.getElementById('adminTabBody');
     try {
       const data = await window.IBA_API.call('adminDashboard', dashFilters);
-      const markers = data.mapMarkers || [];
-      const withGps = markers.filter(function (m) { return m.hasGps; });
-      const withoutGps = markers.filter(function (m) { return !m.hasGps; });
+      const allMarkers = data.mapMarkers || [];
+
+      // Xaritadagi barcha talabalar ro'yxati (umumiy yoki bitta talabani tanlash uchun)
+      const uniqueStudentsMap = {};
+      allMarkers.forEach(function (m) {
+        if (!uniqueStudentsMap[m.studentId]) {
+          uniqueStudentsMap[m.studentId] = { id: m.studentId, fio: m.fio, group: m.group };
+        }
+      });
+      const studentListForMap = Object.keys(uniqueStudentsMap).map(function (k) { return uniqueStudentsMap[k]; });
+      studentListForMap.sort(function (a, b) { return a.fio.localeCompare(b.fio); });
+
+      if (mapSelectedStudentId && !uniqueStudentsMap[mapSelectedStudentId]) {
+        mapSelectedStudentId = '';
+      }
+
+      const displayedMarkers = mapSelectedStudentId
+        ? allMarkers.filter(function (m) { return String(m.studentId) === String(mapSelectedStudentId); })
+        : allMarkers;
+
+      const withGps = displayedMarkers.filter(function (m) { return m.hasGps; });
+      const withoutGps = displayedMarkers.filter(function (m) { return !m.hasGps; });
       const groupOptions = (data.groups || []).map(function (g) {
         return `<option value="${esc(g)}" ${dashFilters.group === g ? 'selected' : ''}>${esc(g)}</option>`;
+      }).join('');
+      const studentOptions = studentListForMap.map(function (st) {
+        return `<option value="${esc(st.id)}" ${mapSelectedStudentId === st.id ? 'selected' : ''}>${esc(st.fio)} (${esc(st.group)})</option>`;
       }).join('');
 
       body.innerHTML = `
@@ -697,8 +722,8 @@ window.IBA_ADMIN_UI = (function () {
           <div class="card-header">
             <div>
               <h3 class="card-title">🗺 Talabalar amaliyot joylashuvi xaritasi (${esc(data.targetDate)})</h3>
-              <div style="font-size:12.5px;color:var(--text-muted);">
-                🟢 Yashil belgi — KELDI • 🔴 Qizil belgi — KETDI • GPS bor: <b>${withGps.length}</b> • GPS yo‘q: <b>${withoutGps.length}</b>
+              <div style="font-size:12.5px;color:var(--text-muted);" id="mapStatsLine">
+                🟢 KELDI • 🔴 KETDI • Xaritada: <b>${withGps.length}</b> • Joylashuvsiz: <b>${withoutGps.length}</b>
               </div>
             </div>
             <button type="button" class="btn btn-outline btn-sm" id="btnMapRefresh">🔄 Yangilash</button>
@@ -709,6 +734,10 @@ window.IBA_ADMIN_UI = (function () {
             <select class="select" id="fMapGroup">
               <option value="">Barcha guruhlar</option>
               ${groupOptions}
+            </select>
+            <select class="select" id="fMapStudent">
+              <option value="">Barcha talabalar (umumiy)</option>
+              ${studentOptions}
             </select>
             <input type="text" class="input" id="fMapSearch" placeholder="F.I.O. qidirish..." value="${esc(dashFilters.search)}">
             <select class="select" id="fMapType">
@@ -728,7 +757,7 @@ window.IBA_ADMIN_UI = (function () {
           <div class="table-wrap">
             <table>
               <thead><tr><th>F.I.O.</th><th>Guruh</th><th>Holat</th><th>Vaqt</th><th>Sabab</th></tr></thead>
-              <tbody>
+              <tbody id="mapWithoutGpsBody">
                 ${withoutGps.map(function (m) {
                   return `<tr>
                     <td><b>${esc(m.fio)}</b></td>
@@ -756,12 +785,186 @@ window.IBA_ADMIN_UI = (function () {
       document.getElementById('fMapType').onchange = applyMapFilters;
       document.getElementById('fMapSearch').onkeydown = function (e) { if (e.key === 'Enter') applyMapFilters(); };
       document.getElementById('btnMapRefresh').onclick = applyMapFilters;
+      document.getElementById('fMapStudent').onchange = function () {
+        mapSelectedStudentId = document.getElementById('fMapStudent').value;
+        loadMapTab();
+      };
 
       await window.IBA_GPS_MAP.renderMap(
         'adminMapCanvas',
-        markers,
+        displayedMarkers,
         (data.publicSettings && data.publicSettings.googleMapsApiKey) || ''
       );
+    } catch (err) {
+      body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ==================== 4.5 RECOVERY (LOGIN / PAROL TIKLASH) TAB ==================== */
+
+  async function loadRecoveryTab() {
+    const body = document.getElementById('adminTabBody');
+    try {
+      const students = await window.IBA_API.call('listStudents', {});
+      const activeList = (students || []).slice().sort(function (a, b) {
+        return a.fio.localeCompare(b.fio);
+      });
+
+      const optionsHtml = activeList.map(function (s) {
+        return `<option value="${esc(s.id)}" data-login="${esc(s.login)}" data-fio="${esc(s.fio)}" data-group="${esc(s.group)}">${esc(s.fio)} — ${esc(s.group)} (${esc(s.login)})</option>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">🔑 Talaba login va parolini tiklash</h3></div>
+            <div class="form-group">
+              <label>Talabani qidirish</label>
+              <input type="text" class="input" id="recSearchInput" placeholder="F.I.O., guruh yoki login yozing...">
+            </div>
+            <div class="form-group">
+              <label>Talabani tanlang</label>
+              <select class="select" id="recStudentSelect">
+                ${optionsHtml || '<option value="">Talabalar topilmadi</option>'}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Yangi login (o‘zgartirmasangiz eski login qoladi)</label>
+              <input type="text" class="input" id="recNewLogin" placeholder="Masalan: 10126_001">
+            </div>
+            <div class="form-group">
+              <label>Yangi parol (bo‘sh qoldirsangiz avtomatik xavfsiz parol yaratiladi)</label>
+              <input type="text" class="input" id="recNewPassword" placeholder="Ixtiyoriy (kamida 4 ta belgi)">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnApplyRecovery">✅ Login / Parolni yangilash</button>
+
+            <div id="recResultBox" class="hidden" style="margin-top:16px;padding:14px;border-radius:12px;background:var(--keldi-soft);border:1.5px solid var(--keldi);">
+              <div style="font-weight:800;color:var(--keldi-dark);margin-bottom:6px;">✅ Yangi kirish ma'lumotlari tayyor!</div>
+              <div style="font-size:13.5px;line-height:1.6;">
+                <div>👤 Talaba: <b id="recOutFio"></b> (<span id="recOutGroup"></span>)</div>
+                <div>🔑 Login: <code id="recOutLogin" style="font-weight:800;"></code></div>
+                <div>🔒 Parol: <code id="recOutPass" style="font-weight:800;"></code></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" id="btnCopyRecovered">📋 Nusxa olish</button>
+                <button type="button" class="btn btn-keldi btn-sm" id="btnExportRecoveredXlsx">📥 Excelga yuklash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">🛡 Admin parolini o‘zgartirish</h3></div>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+              Talaba login yoki parolini unutsa, chapdagi shakl orqali tiklab bering va yangi ma’lumotlarni talabaga Telegram (<code>@xitt_admin</code>) orqali yuboring.
+            </p>
+            <div class="form-group">
+              <label>Joriy admin paroli</label>
+              <input type="password" class="input" id="recCurAdminPwd">
+            </div>
+            <div class="form-group">
+              <label>Yangi admin paroli (kamida 6 ta belgi)</label>
+              <input type="password" class="input" id="recNewAdminPwd">
+            </div>
+            <button type="button" class="btn btn-accent" id="btnRecChangeAdminPwd">🔄 Admin parolini yangilash</button>
+          </div>
+        </div>
+      `;
+
+      const selectEl = document.getElementById('recStudentSelect');
+      const loginInput = document.getElementById('recNewLogin');
+      const searchInput = document.getElementById('recSearchInput');
+
+      const syncLoginField = function () {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        if (opt && opt.getAttribute('data-login')) {
+          loginInput.value = opt.getAttribute('data-login');
+        }
+      };
+      syncLoginField();
+      selectEl.onchange = syncLoginField;
+
+      searchInput.oninput = function () {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? activeList.filter(function (s) {
+              return (s.fio + ' ' + s.group + ' ' + s.login).toLowerCase().indexOf(q) !== -1;
+            })
+          : activeList;
+        selectEl.innerHTML = filtered.map(function (s) {
+          return `<option value="${esc(s.id)}" data-login="${esc(s.login)}" data-fio="${esc(s.fio)}" data-group="${esc(s.group)}">${esc(s.fio)} — ${esc(s.group)} (${esc(s.login)})</option>`;
+        }).join('') || '<option value="">Topilmadi</option>';
+        syncLoginField();
+      };
+
+      let lastRecovered = null;
+      document.getElementById('btnApplyRecovery').onclick = async function () {
+        const studentId = selectEl.value;
+        if (!studentId) return toast('Talabani tanlang.', 'error');
+        const newLogin = loginInput.value.trim();
+        const newPassword = document.getElementById('recNewPassword').value;
+        const btn = document.getElementById('btnApplyRecovery');
+        btn.disabled = true;
+        btn.textContent = 'Saqlanmoqda...';
+        try {
+          const res = await window.IBA_API.call('updateStudent', {
+            studentId: studentId,
+            actionType: 'UPDATE_CREDENTIALS',
+            newLogin: newLogin,
+            newPassword: newPassword
+          });
+          lastRecovered = {
+            fio: res.fio,
+            group: res.group,
+            login: res.login,
+            password: res.newPassword
+          };
+          document.getElementById('recOutFio').textContent = res.fio;
+          document.getElementById('recOutGroup').textContent = res.group;
+          document.getElementById('recOutLogin').textContent = res.login;
+          document.getElementById('recOutPass').textContent = res.newPassword;
+          document.getElementById('recResultBox').classList.remove('hidden');
+          document.getElementById('recNewPassword').value = '';
+          toast('Login va parol yangilandi!', 'success');
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✅ Login / Parolni yangilash';
+        }
+      };
+
+      document.getElementById('btnCopyRecovered').onclick = function () {
+        if (!lastRecovered) return;
+        const txt = 'IBA PRACTICE CONTROL\nTalaba: ' + lastRecovered.fio +
+          '\nLogin: ' + lastRecovered.login + '\nParol: ' + lastRecovered.password;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            toast('Nusxa olindi!', 'success');
+          }).catch(function () {});
+        }
+      };
+
+      document.getElementById('btnExportRecoveredXlsx').onclick = async function () {
+        if (!lastRecovered) return;
+        try {
+          await window.IBA_EXCEL.exportCredentialsExcel([lastRecovered], 'IBA_Tiklangan_Login_Parol');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+
+      document.getElementById('btnRecChangeAdminPwd').onclick = async function () {
+        const cur = document.getElementById('recCurAdminPwd').value;
+        const nw = document.getElementById('recNewAdminPwd').value;
+        try {
+          await window.IBA_API.call('changeAdminPassword', { currentPassword: cur, newPassword: nw });
+          toast('Admin paroli yangilandi.', 'success');
+          document.getElementById('recCurAdminPwd').value = '';
+          document.getElementById('recNewAdminPwd').value = '';
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
     } catch (err) {
       body.innerHTML = `<div class="card" style="color:var(--ketdi);">${esc(err.message)}</div>`;
     }
